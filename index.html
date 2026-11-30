@@ -25,7 +25,6 @@
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
@@ -243,7 +242,7 @@
     <script type="text/babel">
         const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
-        const APP_VERSION = "v4.1 Cloud-Sheet & GitHub OTA";
+        const APP_VERSION = "v4.5 Full-Sync & Auto-Catalog";
         const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzab-OMZStAsoXJxFKcwmEreCd6hvXdvT5nKprZWWTf_60WhGFFCNsPllNR-Xj5H0nO/exec";
         const DEFAULT_GITHUB_PAGES_URL = "https://thuandoanphamquang-prog.github.io/-MX-Smart/";
 
@@ -382,59 +381,6 @@ function getOrCreateSheet() {
             return `03797SO${dateStr}${r}`;
         };
 
-        // --- INDEXEDDB HELPER ---
-        const DB_NAME = 'DMX_App_Offline_DB_V2';
-        const DB_VERSION = 1;
-        const STORE_NAME = 'bh_codes_data';
-
-        const initDB = () => {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
-                req.onerror = e => reject(e);
-                req.onsuccess = e => resolve(e.target.result);
-                req.onupgradeneeded = e => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains(STORE_NAME)) {
-                        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-                    }
-                };
-            });
-        };
-
-        const saveToIndexedDB = async (data, filename) => {
-            try {
-                const db = await initDB();
-                return new Promise((resolve, reject) => {
-                    const tx = db.transaction([STORE_NAME], 'readwrite');
-                    const store = tx.objectStore(STORE_NAME);
-                    store.clear();
-                    store.add({ id: 'meta_filename', value: filename });
-                    store.add({ id: 'insurance_list', value: data });
-                    tx.oncomplete = () => resolve();
-                    tx.onerror = e => reject(e);
-                });
-            } catch(e) {}
-        };
-
-        const loadFromIndexedDB = async () => {
-            try {
-                const db = await initDB();
-                return new Promise((resolve, reject) => {
-                    const tx = db.transaction([STORE_NAME], 'readonly');
-                    const store = tx.objectStore(STORE_NAME);
-                    const reqData = store.get('insurance_list');
-                    const reqMeta = store.get('meta_filename');
-                    tx.oncomplete = () => {
-                        resolve({
-                            data: reqData.result ? reqData.result.value : null,
-                            filename: reqMeta.result ? reqMeta.result.value : null
-                        });
-                    };
-                    tx.onerror = e => reject(e);
-                });
-            } catch(e) { return null; }
-        };
-
         // --- DỮ LIỆU BẢNG GIÁ GỐC ---
         const quyDoiData = [
             { name: "Sim", cash: 545, install: 575 },
@@ -544,7 +490,7 @@ function getOrCreateSheet() {
             ]
         };
 
-        // BẢNG GIÁ BH THỢ ĐMX MỚI NHẤT (CE HÃNG KHÁC, CE HÃNG LG BHMR, VÀ ICT)
+        // BẢNG GIÁ BH THỢ ĐMX MỚI NHẤT (CE HÃNG KHÁC, CE HÃNG LG BHMR, ICT)
         const ceOtherData = {
             "Tivi": [
                 { max: 5000000, d1: 200, mr1: 280, mr2: 530, mr3: 745 },
@@ -782,6 +728,30 @@ function getOrCreateSheet() {
             ]
         };
 
+        const defaultWarrantyPoliciesInit = [
+            {
+                id: 'pol_new',
+                title: '1. Sản phẩm MỚI 100%',
+                badge: 'Hàng Mới',
+                color: 'blue',
+                content: `🔹 Chính sách bảo hành sản phẩm mới:\n• Trong 30 ngày đầu tiên: Hỗ trợ 1 đổi 1 (cùng mẫu, cùng màu) nếu phát sinh lỗi từ Nhà sản xuất (NSX).\n• Từ ngày thứ 31 đến hết hạn bảo hành: Hỗ trợ gửi trung tâm bảo hành chính hãng miễn phí với lỗi từ NSX.\n• Trường hợp đổi/trả theo nhu cầu (không lỗi): Thu phí 20% trong 30 ngày đầu, cộng thêm 10% cho mỗi tháng tiếp theo.`
+            },
+            {
+                id: 'pol_special',
+                title: '2. Đèn NLMT & Phụ kiện tiện ích',
+                badge: '1 Đổi 1 Suốt BH',
+                color: 'amber',
+                content: `🔹 Đặc quyền Đèn NLMT & Phụ kiện tiện ích (sạc dự phòng, tai nghe, adapter, cáp sạc, loa bluetooth, loa vi tính...):\n• Áp dụng BẢO HÀNH 1 ĐỔI 1 trong suốt thời gian bảo hành nếu có lỗi từ Nhà sản xuất ạ.`
+            },
+            {
+                id: 'pol_used',
+                title: '3. Đã sử dụng / Trưng bày bỏ mẫu',
+                badge: 'Hàng Cũ / Trưng Bày',
+                color: 'rose',
+                content: `🔹 Chính sách hàng Đã sử dụng / Trưng bày bỏ mẫu:\n• Thời gian bảo hành tính theo hạn bảo hành còn lại của máy (gửi hãng miễn phí lỗi NSX; hết hạn vẫn hỗ trợ gửi sửa chữa dịch vụ có phí).\n• Trong 7 ngày đầu (lỗi NSX): Hỗ trợ trả hàng và hoàn 100% tiền.\n• Từ ngày thứ 8 đến 30 ngày đầu (lỗi NSX): Chọn gửi hãng bảo hành miễn phí hoặc trả hàng (phí 10%).\n• Sau 30 ngày: Hỗ trợ gửi hãng bảo hành (nếu còn hạn) hoặc sửa chữa dịch vụ có phí.`
+            }
+        ];
+
         const defaultQrListInit = [
             { id: 'sim_data', name: 'Sim Data 400K', desc: '🎉 SIM SIÊU ƯU ĐÃI THÁNG 10\nTặng ngay PMH 400K khi mua gói Sim dài kỳ 12 tháng (Vinaphone, Mobifone, Viettel).\nData khủng 500GB/tháng, dùng miễn phí 12 tháng.\n\n📍 Cách lấy: Quét QRCode trên App Quà Tặng VIP.', bg: 'bg-blue-50', text: 'text-blue-700' },
             { id: 'nlmt_camera', name: 'Đèn NLMT', desc: '🎉 QUÉT MÃ QR TẶNG NGAY ĐẾN 200.000Đ\nÁp dụng cho SP Camera & Đèn Năng Lượng Mặt Trời.\n\n🎁 Mức tặng:\n- Tặng 50.000đ (SP giá gốc dưới 1 triệu)\n- Tặng 100.000đ (SP giá gốc từ 1 - dưới 2 triệu)\n- Tặng 200.000đ (SP giá gốc từ 2 triệu trở lên)\n\n📍 Cách lấy: Quét mã tại App Quà Tặng VIP -> Nhận mã ưu đãi trước khi thanh toán.', bg: 'bg-amber-50', text: 'text-amber-700' },
@@ -793,6 +763,7 @@ function getOrCreateSheet() {
             { id: 'may_rua_chen', name: 'Máy Rửa Chén', desc: 'Giảm đến 1 triệu áp dụng tùy model\n\nCÁCH THỨC:\n1. Tới siêu thị & kết nối wifi "ST DMX".\n2. Dùng App Quà Tặng VIP quét mã QR.\n3. Nhận ngay PMH vào "Quà của tôi".\n\n⚠️ Mỗi SĐT chỉ check-in 1 lần/tháng.', bg: 'bg-sky-50', text: 'text-sky-700' }
         ];
 
+        // ĐẦY ĐỦ TOÀN BỘ 39 KHÁCH HÀNG MẪU GỐC
         const LEGACY_DATA = [
             { name: "Nguyễn thanh Cao", title: "Anh", phone: "0325745789", address: "Nữ Dân Công", orders: [{ group: "Iphone 17 promax 36tr990", pur: "2026-04-22", war: "2027-04-25" }, { group: "Phụ kiện Camera", pur: "2026-07-17", war: "2027-07-16" }] },
             { name: "Trần Thị Hoàng Hoanh", title: "Chị", phone: "0786333108", address: "C5/6 tổ 7 Nữ Dân Công", orders: [{ group: "Máy lạnh Aqua 1hp 8tr290", pur: "2026-07-18", war: "2028-07-17" }] },
@@ -803,7 +774,36 @@ function getOrCreateSheet() {
             { name: "Dia", title: "Anh", phone: "0348870797", address: "Mua ở siêu thị", orders: [{ group: "Điện thoại vivo Y11d 6-128 7tr290", pur: "2026-07-21", war: "2027-07-21" }] },
             { name: "Hạnh", title: "Chị", phone: "0903708439", address: "Mua tại st", orders: [{ group: "Quạt kangaroo 590k", pur: "2026-07-21", war: "2027-07-21" }] },
             { name: "Huy", title: "Anh", phone: "0865922245", address: "Nguyễn thị sưa", orders: [{ group: "Điện thoại vivo y31d 7tr680", pur: "2026-07-19", war: "2027-07-19" }, { group: "Đèn năng lượng mặt trời 250k", pur: "2026-07-19", war: "2028-07-18" }, { group: "Phụ kiện sạc dự phòng", pur: "2026-07-19", war: "2027-07-19" }] },
-            { name: "Thủy", title: "Chị", phone: "0979256269", address: "Lại st", orders: [{ group: "3 lốc vi sóng samsung 4tr170(đã cọc 170k)", pur: "2026-07-27", war: "2028-08-05" }, { group: "Máy nước nóng winstar 3tr410", pur: "2026-07-25", war: "2028-08-04" }, { group: "Máy giặt Toshiba 10kg 5tr490", pur: "2026-07-25", war: "2028-08-05" }] }
+            { name: "Thủy", title: "Chị", phone: "0979256269", address: "Lại st", orders: [{ group: "3 lốc vi sóng samsung 4tr170(đã cọc 170k)", pur: "2026-07-27", war: "2028-08-05" }, { group: "Máy nước nóng winstar 3tr410", pur: "2026-07-25", war: "2028-08-04" }, { group: "Máy giặt Toshiba 10kg 5tr490", pur: "2026-07-25", war: "2028-08-05" }] },
+            { name: "Thơ", title: "Cô", phone: "0908425529", address: "Đồng nai", orders: [{ group: "Máy lạnh LG 1HP 9tr990", pur: "2026-07-25", war: "2028-08-15" }] },
+            { name: "Vũ", title: "Chị", phone: "0973285291", address: "Lấy tại siêu thị", orders: [{ group: "Nồi chiên không dầu sunhouse", pur: "2026-07-24", war: "2027-08-04", exVal: "1", exUnit: "years" }] },
+            { name: "Mai", title: "Chị", phone: "0909000408", address: "Ở cho nũ dân công hẻm trại hòm ngọc vân", orders: [{ group: "Máy lạnh LG 10tr390", pur: "2026-07-24", war: "2028-08-05" }] },
+            { name: "Tuyên", title: "Chị", phone: "0938072551", address: "Lấy tại siêu thị", orders: [{ group: "Điện thoại A23 5g", pur: "2026-07-24", war: "2027-08-05" }] },
+            { name: "Thêm", title: "Anh", phone: "0976555804", address: "Mua tại siêu thị", orders: [{ group: "Phụ kiện loa mini 790k", pur: "2026-07-23", war: "2027-08-02" }] },
+            { name: "Hồng", title: "Chị", phone: "0396427845", address: "Thới Hòa", orders: [{ group: "Máy lạnh nagakawa 1.5hp 11tr990", pur: "2026-07-23", war: "2028-08-03", exVal: "1", exUnit: "years" }, { group: "Phụ kiện camera", pur: "2026-07-23", war: "2027-07-22" }] },
+            { name: "Như", title: "Cô", phone: "0388863577", address: "Phạm văn sáng", orders: [{ group: "Máy ép chậm sunhouse 1tr690", pur: "2026-07-27", war: "2027-07-27" }, { group: "Tivi 55 inch samsung 15tr390", pur: "2026-07-27", war: "2028-07-26" }] },
+            { name: "Hải", title: "Anh", phone: "0903777443", address: "Lê thị dung", orders: [{ group: "Máy lạnh casper 1hp", pur: "2026-08-04", war: "2029-08-03", exVal: "1", exUnit: "years" }, { group: "Máy lạnh Casper 1hp", pur: "2026-07-29", war: "2029-07-28", exVal: "1", exUnit: "years" }] },
+            { name: "Khoa", title: "Chị", phone: "0989162153", address: "C5/8e Tổ 7 Ấp 16, Nữ Dân Công", orders: [{ group: "Loa sumico 250w 8tr5", pur: "2026-08-03", war: "2027-08-03" }] },
+            { name: "Trình", title: "Anh", phone: "0967890491", address: "60 Nguyễn Thị Lắng", orders: [{ group: "Máy giặt Aqua 9.5kg 6tr990", pur: "2026-07-28", war: "2028-07-27" }] },
+            { name: "Huynh", title: "Anh", phone: "0975222483", address: "141 Nguyễn thị lẽ", orders: [{ group: "Tivi samsung 55 inch 13tr890", pur: "2026-07-27", war: "2028-07-26" }, { group: "Máy lạnh lg 1hp", pur: "2026-07-27", war: "2028-07-26", exVal: "1", exUnit: "years" }] },
+            { name: "Phương", title: "Anh", phone: "0931400603", address: "C6/7A Nguyễn Thị Sưa", orders: [{ group: "Máy lọc nước sunhouse 6tr690", pur: "2026-07-31", war: "2028-07-30" }, { group: "Điện Thoại Oppo A6 8-128 8tr990", pur: "2026-07-31", war: "2027-07-31" }] },
+            { name: "Phát", title: "Anh", phone: "0966300079", address: "Hẻm 17 Lê Thị Dung", orders: [{ group: "Tivi Trưng bày bỏ mẫu hisense 40 inch", pur: "2026-08-14", war: "2028-08-13", cond: "display" }, { group: "Máy lạnh casper 1.5hp 6tr291", pur: "2026-07-30", war: "2028-07-29" }, { group: "2 Máy lạnh Nagakawa 1hp", pur: "2026-07-30", war: "2028-07-29", exVal: "1", exUnit: "years" }, { group: "Máy hút mùi sunhouse 2tr151", pur: "2026-07-30", war: "2028-07-29" }, { group: "Máy giặt toshiba 10kg", pur: "2026-07-30", war: "2028-07-29" }] },
+            { name: "Thắm", title: "Chị", phone: "0938057041", address: "Lấy tại siêu thị", orders: [{ group: "Đồng hồ trẻ em", pur: "2026-07-30", war: "2027-01-29", exVal: "6", exUnit: "months" }, { group: "Phụ kiện Thẻ nhớ 64gb", pur: "2026-07-30", war: "2027-07-30" }] },
+            { name: "Huệ", title: "Cô", phone: "0933412389", address: "Nữ Dân Công", orders: [{ group: "Bình đun siêu tốc sunhouse 430k", pur: "2026-07-30", war: "2027-07-30" }, { group: "Máy lọc nước", pur: "2026-07-30", war: "2028-07-29", exVal: "1", exUnit: "years" }] },
+            { name: "Vy", title: "Anh", phone: "0901108908", address: "Lấy tại siêu thị", orders: [{ group: "Điện thoại realme 4tr990", pur: "2026-08-03", war: "2027-08-02" }] },
+            { name: "Hà", title: "Chị", phone: "0349381657", address: "Thới Hòa", orders: [{ group: "Máy giặt Aqua", pur: "2026-08-02", war: "2028-08-01" }] },
+            { name: "Vũ", title: "Anh", phone: "0987156906", address: "Hẻm vú bò thới hòa", orders: [{ group: "Tủ lạnh toshiba 189 lit", pur: "2026-08-02", war: "2028-08-01" }] },
+            { name: "Phố", title: "Chị", phone: "0903670036", address: "Kênh trung ương", orders: [{ group: "Tham khảo máy rửa chén", pur: "2026-08-01", war: "2026-08-08" }] },
+            { name: "Thức", title: "Anh", phone: "0906797405", address: "Chợ Thới Hòa", orders: [{ group: "Đèn năng lượng mặt trời sl27 30 315k", pur: "2026-08-01", war: "2028-07-31" }, { group: "Phụ kiện adapter baseus", pur: "2026-08-01", war: "2027-07-31" }, { group: "Máy giặt toshiba 10kg", pur: "2026-08-01", war: "2028-07-30" }] },
+            { name: "Bin", title: "Anh", phone: "0787699926", address: "111 tân thới hiệp 21 quận 12", orders: [{ group: "Máy sấy electrolux", pur: "2026-08-04", war: "2028-08-03", cond: "display" }] },
+            { name: "Công", title: "Anh", phone: "0369850832", address: "Bún bò vĩ dạ, Nữ dân công", orders: [{ group: "Máy lạnh casper 1hp", pur: "2026-08-04", war: "2030-08-03", exVal: "1", exUnit: "years" }] },
+            { name: "Sương", title: "Chị", phone: "0333687005", address: "Lấy tại siêu thị", orders: [{ group: "Nồi cơm panasonic 1tr210", pur: "2026-08-04", war: "2027-08-03" }] },
+            { name: "Hạnh", title: "Anh", phone: "0987477473", address: "Liên ấp 234", orders: [{ group: "Robot hút bụi", pur: "2026-08-03", war: "2028-08-02" }, { group: "Tủ lạnh hitachi 11tr490", pur: "2026-08-03", war: "2028-08-02" }] },
+            { name: "Tuyền", title: "Chị", phone: "0923308702", address: "Thới Hòa", orders: [{ group: "Nồi cơm sunhouse", pur: "2026-08-03", war: "2027-08-02", exVal: "1", exUnit: "years" }, { group: "Máy tạo độ ẩm", pur: "2026-08-03", war: "2027-08-02" }] },
+            { name: "Tới", title: "Anh", phone: "0978632418", address: "Nữ dân công", orders: [{ group: "Màn hình máy tính 24.5 inch", pur: "2026-08-08", war: "2028-08-07" }] },
+            { name: "Thuận", title: "Chị", phone: "0789736809", address: "Ấp 3a tổ 10", orders: [{ group: "Phụ kiện camera ngoài trời", pur: "2026-08-09", war: "2027-08-09" }, { group: "Phụ kiện Camera trong nhà", pur: "2026-08-09", war: "2027-08-09" }] },
+            { name: "Linh", title: "Chị", phone: "0968635767", address: "C19/13b tổ 13 15 ấp 3 đường sư đoàn 9", orders: [{ group: "Máy lọc nước karofi x-68", pur: "2026-08-08", war: "2028-08-07" }, { group: "Máy lạnh Toshiba 1.5hp", pur: "2026-08-18", war: "2028-08-17" }] },
+            { name: "Công", title: "Anh", phone: "0799329913", address: "Nữ dân công", orders: [{ group: "Máy lạnh Nagakawa 6tr090", pur: "2026-08-05", war: "2028-08-04" }] }
         ];
 
         const compressQrImage = (file) => {
@@ -921,11 +921,10 @@ function getOrCreateSheet() {
                         setDeferredInstallPrompt(null);
                     }
                 } else {
-                    setTempGasUrl(gasUrl);
                     setTempGithubUrl(githubUrl);
                     setCloudTab('github');
                     setShowCloudModal(true);
-                    showToast("Xem hướng dẫn cài đặt 1 chạm bên dưới!");
+                    showToast("Xem hướng dẫn thêm ra màn hình chính bên dưới!");
                 }
             };
 
@@ -949,12 +948,70 @@ function getOrCreateSheet() {
             // Quy đổi doanh thu
             const [quydoiSearch, setQuydoiSearch] = useState('');
 
-            // BH Thợ ĐMX (3 nhóm phân biệt rõ: CE_OTHER, CE_LG, ICT + Bảng Full 5 bảng)
-            const [bhView, setBhView] = useState('calc'); // 'calc' | 'full'
-            const [bhGroup, setBhGroup] = useState('CE_OTHER'); // 'CE_OTHER' | 'CE_LG' | 'ICT'
+            // BH Thợ ĐMX (Phân biệt CE Hãng Khác, CE Hãng LG BHMR, ICT + Bảng Full 5 Bảng)
+            const [bhView, setBhView] = useState('calc');
+            const [bhGroup, setBhGroup] = useState('CE_OTHER');
             const [bhPrice, setBhPrice] = useState('');
             const [bhCat, setBhCat] = useState('Tivi');
-            const [bhFullFilter, setBhFullFilter] = useState('ALL'); // 'ALL' | 'CE_OTHER' | 'CE_LG' | 'ICT'
+            const [bhFullFilter, setBhFullFilter] = useState('ALL');
+
+            // Chính sách bảo hành (Tự động ghép vào tin nhắn CSKH & cho phép tùy chỉnh câu văn)
+            const [warrantyPolicies, setWarrantyPolicies] = useState(() => {
+                try {
+                    const saved = localStorage.getItem('dmx_warranty_policies_v2');
+                    return saved ? JSON.parse(saved) : defaultWarrantyPoliciesInit;
+                } catch(e) { return defaultWarrantyPoliciesInit; }
+            });
+            const [showPolicyEditorModal, setShowPolicyEditorModal] = useState(false);
+            const [editingPolicyId, setEditingPolicyId] = useState(null);
+            const [editingPolicyText, setEditingPolicyText] = useState('');
+
+            const savePoliciesLocally = (newPolicies) => {
+                setWarrantyPolicies(newPolicies);
+                try { localStorage.setItem('dmx_warranty_policies_v2', JSON.stringify(newPolicies)); } catch(e) {}
+                triggerAutoPush({ warrantyPolicies: newPolicies });
+            };
+
+            // Tự động chọn đúng đoạn Chính sách BH dựa theo tên/ghi chú sản phẩm khách mua
+            const getMatchedPoliciesText = useCallback((productNames = []) => {
+                let hasNew = false;
+                let hasSpecial = false;
+                let hasUsed = false;
+
+                productNames.forEach(raw => {
+                    const low = removeAccents(raw || '');
+                    if (low.includes('trung bay') || low.includes('bo mau') || low.includes('da su dung') || low.includes('may cu')) {
+                        hasUsed = true;
+                    } else if (
+                        low.includes('nlmt') || low.includes('nang luong mat troi') ||
+                        low.includes('phu kien') || low.includes('sac du phong') ||
+                        low.includes('tai nghe') || low.includes('adapter') ||
+                        low.includes('cap sac') || low.includes('loa bluetooth') ||
+                        low.includes('loa vi tinh')
+                    ) {
+                        hasSpecial = true;
+                    } else {
+                        hasNew = true;
+                    }
+                });
+
+                if (!hasNew && !hasSpecial && !hasUsed) hasNew = true;
+
+                const blocks = [];
+                if (hasNew) {
+                    const p = warrantyPolicies.find(x => x.id === 'pol_new');
+                    if (p?.content) blocks.push(p.content);
+                }
+                if (hasSpecial) {
+                    const p = warrantyPolicies.find(x => x.id === 'pol_special');
+                    if (p?.content) blocks.push(p.content);
+                }
+                if (hasUsed) {
+                    const p = warrantyPolicies.find(x => x.id === 'pol_used');
+                    if (p?.content) blocks.push(p.content);
+                }
+                return blocks.join('\n\n');
+            }, [warrantyPolicies]);
 
             // PMH Data & Modal
             const [pmhData, setPmhData] = useState(() => {
@@ -988,7 +1045,7 @@ function getOrCreateSheet() {
                 triggerAutoPush({ pmhData: newData });
             };
 
-            // Mã QR Data & Ảnh (IndexedDB để lưu lượng ảnh lớn không tràn bộ nhớ)
+            // Mã QR Data & Ảnh (IndexedDB)
             const [qrList, setQrList] = useState(() => {
                 try {
                     const saved = localStorage.getItem('dmx_app_qr_list_v6');
@@ -1039,11 +1096,12 @@ function getOrCreateSheet() {
 
             const activeCustomers = useMemo(() => crmCustomers.filter(c => !c.deletedAt), [crmCustomers]);
             const deletedCustomers = useMemo(() => crmCustomers.filter(c => c.deletedAt), [crmCustomers]);
-            const activeOrders = useMemo(() => crmOrders.filter(o => !o.deletedAt), [crmOrders]);
+            const activeCustomerIdSet = useMemo(() => new Set(activeCustomers.map(c => c.id)), [activeCustomers]);
+            const activeOrders = useMemo(() => crmOrders.filter(o => !o.deletedAt && activeCustomerIdSet.has(o.customerId)), [crmOrders, activeCustomerIdSet]);
             const deletedOrders = useMemo(() => crmOrders.filter(o => o.deletedAt), [crmOrders]);
 
             // Bộ lọc & phân trang hồ sơ
-            const [profileFilter, setProfileFilter] = useState('all'); // 'all' | 'expiring' | 'birthday' | 'voucher' | 'vip'
+            const [profileFilter, setProfileFilter] = useState('all');
             const [profileLimit, setProfileLimit] = useState(25);
 
             // Form khách hàng
@@ -1097,6 +1155,7 @@ function getOrCreateSheet() {
                     if (showImportPmh) { setShowImportPmh(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showAddQr) { setShowAddQr(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showBulkQrModal) { setShowBulkQrModal(false); window.history.pushState({ page: 'app' }, ''); return; }
+                    if (showPolicyEditorModal) { setShowPolicyEditorModal(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (activeScreen !== 'dashboard') {
                         setActiveScreen('dashboard');
                         window.history.pushState({ page: 'app' }, '');
@@ -1104,7 +1163,7 @@ function getOrCreateSheet() {
                 };
                 window.addEventListener('popstate', handlePopState);
                 return () => window.removeEventListener('popstate', handlePopState);
-            }, [showCloudModal, showJsonModal, isFabOpen, voucherModal.isOpen, editOrderItemModal.isOpen, editOrderCodeModal.isOpen, confirmModal.isOpen, showAddPmhModal, showImportPmh, showAddQr, showBulkQrModal, activeScreen]);
+            }, [showCloudModal, showJsonModal, isFabOpen, voucherModal.isOpen, editOrderItemModal.isOpen, editOrderCodeModal.isOpen, confirmModal.isOpen, showAddPmhModal, showImportPmh, showAddQr, showBulkQrModal, showPolicyEditorModal, activeScreen]);
 
             const aiPromptTemplate = `Đóng vai là trợ lý trích xuất dữ liệu CRM. Nhiệm vụ của bạn là đọc thông tin từ văn bản hoặc hình ảnh tôi gửi và chuyển đổi thành định dạng JSON chính xác 100% theo cấu trúc dưới đây. Tuyệt đối không giải thích thêm, chỉ trả về duy nhất chuỗi JSON.
 [
@@ -1130,7 +1189,7 @@ function getOrCreateSheet() {
 ]
 Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
 
-            // Form Đơn hàng (Hỗ trợ nhiều sản phẩm + ghi chú từng sản phẩm)
+            // Form Đơn hàng
             const [orderCustomerMode, setOrderCustomerMode] = useState('old');
             const [newOrderCustomer, setNewOrderCustomer] = useState({ salutation: 'Anh', name: '', phone: '', address: '', dob: '' });
             const [orderForm, setOrderForm] = useState({
@@ -1167,6 +1226,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                         contacts: overridePayload.contacts !== undefined ? overridePayload.contacts : crmContacts,
                         pmhData: overridePayload.pmhData !== undefined ? overridePayload.pmhData : pmhData,
                         qrList: overridePayload.qrList !== undefined ? overridePayload.qrList : qrList,
+                        warrantyPolicies: overridePayload.warrantyPolicies !== undefined ? overridePayload.warrantyPolicies : warrantyPolicies,
                         updatedAt: new Date().toISOString()
                     };
 
@@ -1209,6 +1269,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                         if (Array.isArray(data.contacts)) { setCrmContacts(data.contacts); await localforage.setItem('super_crm_contacts_v4', data.contacts); }
                         if (data.pmhData && typeof data.pmhData === 'object') { setPmhData(data.pmhData); localStorage.setItem('dmx_app_pmh_data_v3', JSON.stringify(data.pmhData)); }
                         if (Array.isArray(data.qrList)) { setQrList(data.qrList); localStorage.setItem('dmx_app_qr_list_v6', JSON.stringify(data.qrList)); }
+                        if (Array.isArray(data.warrantyPolicies)) { setWarrantyPolicies(data.warrantyPolicies); localStorage.setItem('dmx_warranty_policies_v2', JSON.stringify(data.warrantyPolicies)); }
 
                         const timeNow = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + new Date().toLocaleDateString('vi-VN');
                         setSyncStatus('synced');
@@ -1288,6 +1349,35 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                 triggerAutoPush({ contacts: data });
             };
 
+            // HÀM TỰ ĐỘNG CẬP NHẬT SẢN PHẨM VÀO KHO (CÓ CHECK TRÙNG LẶP)
+            const syncProductsToCatalog = async (newItemsList) => {
+                if (!Array.isArray(newItemsList) || newItemsList.length === 0) return;
+                let updatedCat = [...crmCatalog];
+                let hasNew = false;
+
+                newItemsList.forEach((item, idx) => {
+                    const rawName = (item.name || '').trim();
+                    if (!rawName) return;
+                    const normName = removeAccents(rawName).replace(/\s+/g, ' ');
+                    const exists = updatedCat.some(c => removeAccents(c.name || '').replace(/\s+/g, ' ') === normName);
+                    if (!exists) {
+                        updatedCat.unshift({
+                            id: 'CAT_' + Date.now() + '_' + idx + Math.random().toString(36).substring(2, 5),
+                            name: rawName,
+                            warrantyType: 'years',
+                            warrantyDuration: String(item.warrantyDuration || '1'),
+                            exchangeValue: String(item.exchangeValue || '30'),
+                            exchangeUnit: item.exchangeUnit || 'days'
+                        });
+                        hasNew = true;
+                    }
+                });
+
+                if (hasNew) {
+                    await saveCrmCatalog(updatedCat);
+                }
+            };
+
             // HÀM XỬ LÝ NHẬP JSON AI CHO CRM
             const handleProcessJsonImport = async () => {
                 if (!jsonInputText.trim()) return showToast("Vui lòng dán chuỗi JSON!");
@@ -1301,6 +1391,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                     let currentOrders = [...crmOrders];
                     let newCusCount = 0;
                     let newOrdCount = 0;
+                    let catalogCandidates = [];
 
                     for (const item of data) {
                         let cusId = null;
@@ -1332,15 +1423,22 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
 
                             item.products.forEach((prod, pIdx) => {
                                 const warMonths = prod.warrantyMonths ? parseInt(prod.warrantyMonths) : 12;
+                                const pName = (prod.productName || 'Sản phẩm').trim();
                                 currentOrders.unshift({
                                     id: 'ORD_' + Date.now() + '_' + pIdx + Math.random().toString(36).substring(2, 5),
                                     customerId: cusId,
                                     orderCode: oCode,
                                     purchaseDate: pDate,
                                     deliveryDate: dDate,
-                                    productGroup: prod.productName || 'Sản phẩm',
+                                    productGroup: pName,
                                     productNote: prod.note || '',
                                     warrantyEndDate: addDaysSafely(dDate, warMonths * 30),
+                                    exchangeValue: prod.exchangeValue || '30',
+                                    exchangeUnit: prod.exchangeUnit || 'days'
+                                });
+                                catalogCandidates.push({
+                                    name: pName,
+                                    warrantyDuration: String(Math.max(1, Math.round(warMonths / 12))),
                                     exchangeValue: prod.exchangeValue || '30',
                                     exchangeUnit: prod.exchangeUnit || 'days'
                                 });
@@ -1351,6 +1449,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
 
                     await saveCrmCustomers(currentCustomers);
                     await saveCrmOrders(currentOrders);
+                    await syncProductsToCatalog(catalogCandidates);
                     setShowJsonModal(false);
                     setJsonInputText('');
                     setCrmTab('profiles');
@@ -1360,7 +1459,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                 }
             };
 
-            // HÀM ĐỒNG BỘ KHÁCH MẪU GỐC
+            // HÀM ĐỒNG BỘ ĐẦY ĐỦ 39 KHÁCH MẪU GỐC
             const handleImportLegacyData = async () => {
                 try {
                     let curCus = [...crmCustomers];
@@ -1408,10 +1507,25 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
 
                     await saveCrmCustomers(curCus);
                     await saveCrmOrders(curOrd);
-                    showToast(`Đã đồng bộ ${imported} khách hàng mẫu gốc!`);
+                    showToast(`Đã đồng bộ đủ ${imported} khách hàng mẫu gốc!`);
                 } catch (e) {
                     showToast("Lỗi đồng bộ dữ liệu mẫu!");
                 }
+            };
+
+            // HÀM LÀM SẠCH TOÀN BỘ KHÁCH HÀNG & ĐƠN HÀNG VỀ 0
+            const handleResetAllCrmData = () => {
+                requestConfirm("Xóa sạch toàn bộ Khách hàng & Sản phẩm trên máy và Google Sheet để làm lại từ 0?", async () => {
+                    setCrmCustomers([]);
+                    setCrmOrders([]);
+                    await localforage.setItem('super_crm_customers_v4', []);
+                    await localforage.setItem('super_crm_orders_v4', []);
+                    if (gasUrl) {
+                        await pushDataToCloud({ customers: [], orders: [] }, false);
+                    }
+                    closeConfirm();
+                    showToast("Đã làm sạch dữ liệu về 0!");
+                });
             };
 
             // Xuất CSV Tiếng Việt
@@ -1452,6 +1566,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                     pmhData,
                     qrList,
                     qrImages: savedQrImgs,
+                    warrantyPolicies,
                     exportDate: new Date().toISOString()
                 };
                 const jsonStr = JSON.stringify(backupData);
@@ -1482,6 +1597,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                             if (data.catalog) await saveCrmCatalog(data.catalog);
                             if (data.contacts) await saveCrmContacts(data.contacts);
                             if (data.pmhData) savePmhLocally(data.pmhData);
+                            if (data.warrantyPolicies) savePoliciesLocally(data.warrantyPolicies);
                             if (data.qrList || data.qrImages) {
                                 if (data.qrList) setQrList(data.qrList);
                                 if (data.qrImages) setQrImages(data.qrImages);
@@ -1567,11 +1683,11 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                 activeOrders.forEach(o => {
                     const start = o.deliveryDate || o.purchaseDate;
                     if (!start) return;
-                    const cus = activeCustomers.find(c => c.id === o.customerId) || { id: o.customerId, name: 'Khách', phone: '', salutation: 'Anh' };
-                    let salutation = cus.salutation || 'Anh';
-                    if (salutation === 'tùy chỉnh') salutation = cus.customSalutation || 'Khách';
+                    const cus = activeCustomers.find(c => c.id === o.customerId);
+                    if (!cus) return;
+                    const salutation = cus.salutation === 'tùy chỉnh' ? (cus.customSalutation || 'Khách') : (cus.salutation || 'Anh');
 
-                    const pushRaw = (date, title, type, detailLine) => {
+                    const pushRaw = (date, title, type, detailLine, rawProdName) => {
                         if (!date) return;
                         if (!rawTasksByDate[date]) rawTasksByDate[date] = [];
                         rawTasksByDate[date].push({
@@ -1580,6 +1696,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                             salutation,
                             phone: cus.phone,
                             product: o.productGroup,
+                            rawProdName,
                             warrantyEndDate: o.warrantyEndDate,
                             title,
                             type,
@@ -1587,14 +1704,15 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                         });
                     };
 
-                    pushRaw(addDaysSafely(start, 1), 'Gửi CS Bảo Hành', 'day_1', `• ${o.productGroup} (BH đến ${formatDateVN(o.warrantyEndDate)})`);
-                    pushRaw(addDaysSafely(start, 7), 'Hỏi thăm trải nghiệm', 'day_7', `• ${o.productGroup}`);
+                    const fullProdLabel = `${o.productGroup || ''} ${o.productNote || ''}`;
+                    pushRaw(addDaysSafely(start, 1), 'Gửi CS Bảo Hành', 'day_1', `• ${o.productGroup} (BH đến ${formatDateVN(o.warrantyEndDate)})`, fullProdLabel);
+                    pushRaw(addDaysSafely(start, 7), 'Hỏi thăm trải nghiệm', 'day_7', `• ${o.productGroup}`, fullProdLabel);
                     for (let i = 1; i <= 4; i++) {
-                        pushRaw(addDaysSafely(start, 180 * i), `CS định kỳ (${i * 6} tháng)`, `period_${i}`, `• ${o.productGroup}`);
+                        pushRaw(addDaysSafely(start, 180 * i), `CS định kỳ (${i * 6} tháng)`, `period_${i}`, `• ${o.productGroup}`, fullProdLabel);
                     }
                     if (o.warrantyEndDate) {
-                        pushRaw(addDaysSafely(o.warrantyEndDate, -30), 'Sắp hết hạn bảo hành', 'exp_soon', `• ${o.productGroup} (hết hạn ${formatDateVN(o.warrantyEndDate)})`);
-                        pushRaw(addDaysSafely(o.warrantyEndDate, 1), 'Thông báo hết hạn BH', 'expired', `• ${o.productGroup}`);
+                        pushRaw(addDaysSafely(o.warrantyEndDate, -30), 'Sắp hết hạn bảo hành', 'exp_soon', `• ${o.productGroup} (hết hạn ${formatDateVN(o.warrantyEndDate)})`, fullProdLabel);
+                        pushRaw(addDaysSafely(o.warrantyEndDate, 1), 'Thông báo hết hạn BH', 'expired', `• ${o.productGroup}`, fullProdLabel);
                     }
                 });
 
@@ -1612,17 +1730,20 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                 phone: item.phone,
                                 title: item.title,
                                 type: item.type,
-                                items: []
+                                items: [],
+                                rawNames: []
                             };
                         }
                         map[key].items.push(item.detailLine);
+                        map[key].rawNames.push(item.rawProdName);
                     });
 
                     groupedByDate[date] = Object.values(map).map(g => {
                         const listText = g.items.join('\n');
+                        const matchedPolicy = getMatchedPoliciesText(g.rawNames);
                         let script = '';
                         if (g.type === 'day_1') {
-                            script = `Dạ em chào ${g.customerName},\nCảm ơn ${g.salutation} đã tin tưởng mua sắm tại ĐMX. Em gửi thông tin bảo hành các sản phẩm nhà mình ạ:\n${listText}\n${g.salutation} lưu tin nhắn này để được hỗ trợ bảo hành chu đáo nhất nhé!`;
+                            script = `Dạ em chào ${g.customerName},\nCảm ơn ${g.salutation} đã tin tưởng mua sắm tại ĐMX. Em gửi thông tin bảo hành các sản phẩm nhà mình ạ:\n${listText}\n\n${matchedPolicy}\n\n${g.salutation} lưu tin nhắn này để được hỗ trợ bảo hành chu đáo nhất nhé!`;
                         } else if (g.type === 'day_7') {
                             script = `Dạ em chào ${g.customerName},\nCách đây 1 tuần mình có lấy tại ĐMX:\n${listText}\nSử dụng các máy có êm và hài lòng không ạ? Cần hướng dẫn hay hỗ trợ gì thêm cứ nhắn em nhé!`;
                         } else if (g.type.startsWith('period_')) {
@@ -1637,15 +1758,15 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                 });
 
                 return groupedByDate;
-            }, [activeOrders, activeCustomers]);
+            }, [activeOrders, activeCustomers, getMatchedPoliciesText]);
 
             const allTasks = useMemo(() => generateCareTasks(), [generateCareTasks]);
             const todayTasks = allTasks[todayStr] || [];
 
-            // Cảnh báo thông minh trên Tổng quan (Sinh nhật hôm nay / Voucher sắp hết hạn 3 ngày)
+            // Cảnh báo thông minh trên Tổng quan
             const smartAlerts = useMemo(() => {
                 const alerts = [];
-                const mmddToday = todayStr.slice(5); // MM-DD
+                const mmddToday = todayStr.slice(5);
                 const in3Days = addDaysSafely(todayStr, 3);
                 activeCustomers.forEach(c => {
                     if (c.dob && c.dob.slice(5) === mmddToday) {
@@ -1660,12 +1781,13 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                 return alerts;
             }, [activeCustomers, todayStr]);
 
-            // Tạo tin nhắn gộp toàn bộ sản phẩm của 1 khách hàng
+            // Tạo tin nhắn gộp toàn bộ sản phẩm của 1 khách hàng kèm Chính Sách BH phù hợp
             const buildGroupedCustomerMsg = (c, cOrders) => {
                 const sal = c.salutation === 'tùy chỉnh' ? (c.customSalutation || 'Khách') : (c.salutation || 'Anh');
                 if (cOrders.length === 0) return `Dạ em chào ${sal} ${c.name}, em bên Điện Máy Xanh hỗ trợ mình ạ!`;
                 const lines = cOrders.map((o, i) => `${i + 1}. ${o.productGroup} (BH đến ${formatDateVN(o.warrantyEndDate)})`).join('\n');
-                return `Dạ em chào ${sal} ${c.name},\nEm gửi lại thông tin bảo hành các sản phẩm mình đã mua tại ĐMX:\n${lines}\nCần hỗ trợ kỹ thuật hay tư vấn gì thêm ${sal} cứ nhắn em nhé ạ!`;
+                const matchedPolicy = getMatchedPoliciesText(cOrders.map(o => `${o.productGroup || ''} ${o.productNote || ''}`));
+                return `Dạ em chào ${sal} ${c.name},\nEm gửi lại thông tin bảo hành các sản phẩm mình đã mua tại ĐMX:\n${lines}\n\n${matchedPolicy}\n\nCần hỗ trợ kỹ thuật hay tư vấn gì thêm ${sal} cứ nhắn em nhé ạ!`;
             };
 
             // GIỎ HÀNG TẠM (DRAFT CART)
@@ -1798,7 +1920,6 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                         </div>
 
                         <div className="flex items-center gap-1.5">
-                            {/* NÚT DARK MODE */}
                             <button
                                 type="button"
                                 onClick={() => { triggerHaptic(); setDarkMode(!darkMode); }}
@@ -1808,7 +1929,6 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                 <i className={`fa-solid ${darkMode ? 'fa-sun text-amber-400' : 'fa-moon'}`}></i>
                             </button>
 
-                            {/* NÚT CÀI ĐẶT RA MÀN HÌNH CHÍNH (ẨN KHI ĐÃ CHẠY DẠNG APP) */}
                             {!isStandaloneApp && (
                                 <button
                                     type="button"
@@ -1821,7 +1941,6 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                 </button>
                             )}
 
-                            {/* NÚT ĐỒNG BỘ GOOGLE SHEETS NHANH */}
                             <button
                                 type="button"
                                 onClick={() => { triggerHaptic(); setTempGasUrl(gasUrl); setTempGithubUrl(githubUrl); setShowCloudModal(true); }}
@@ -1864,7 +1983,6 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                 if (e.changedTouches.length !== 1) return;
                                 const dx = e.changedTouches[0].clientX - swipeStartX.current;
                                 const dy = e.changedTouches[0].clientY - swipeStartY.current;
-                                // Bỏ qua nếu vuốt từ bên trong bảng cuộn ngang
                                 if (e.target.closest('.overflow-x-auto')) return;
                                 if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.8) {
                                     const curIdx = assistTabsList.findIndex(t => t.id === assistTab);
@@ -1884,7 +2002,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                         key={t.id}
                                         type="button"
                                         onClick={() => { triggerHaptic(); setAssistTab(t.id); }}
-                                        className={`btn-native py-2 px-0.5 rounded-xl text-[9px] font-black uppercase tracking-tight flex flex-col items-center gap-1 leading-tight ${assistTab === t.id ? `${t.bg} ${t.color} ring-1 ring-black/5 shadow-2xs` : 'bg-slate-50 text-slate-500'}`}
+                                        className={`btn-native py-2 px-1 rounded-xl text-[9px] font-black uppercase tracking-tight flex flex-col items-center gap-1 leading-tight ${assistTab === t.id ? `${t.bg} ${t.color} ring-1 ring-black/5 shadow-2xs` : 'bg-slate-50 text-slate-500'}`}
                                     >
                                         <i className={`fa-solid ${t.icon} text-xs`}></i>
                                         <span className="truncate max-w-full">{t.label}</span>
@@ -2693,7 +2811,6 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                             </div>
                                         ) : (
                                             <>
-                                        {/* CẢNH BÁO THÔNG MINH (SINH NHẬT / VOUCHER SẮP HẾT HẠN) */}
                                         {smartAlerts.length > 0 && (
                                             <div className="bg-gradient-to-r from-pink-500 to-rose-500 text-white p-3.5 rounded-2xl shadow-xs space-y-1.5">
                                                 <div className="text-[10px] font-black uppercase tracking-wider opacity-90 flex items-center gap-1.5">
@@ -2730,10 +2847,10 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                         {activeCustomers.length === 0 && (
                                             <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl shadow-2xs flex items-center justify-between gap-3">
                                                 <div>
-                                                    <h4 className="font-bold text-amber-900 text-sm">Hệ thống đang trống</h4>
-                                                    <p className="text-xs text-amber-700">Nạp ngay dữ liệu mẫu hoặc tải từ Google Sheet?</p>
+                                                    <h4 className="font-bold text-amber-900 text-sm">Danh sách khách hàng đang trống (0)</h4>
+                                                    <p className="text-xs text-amber-700">Bạn có thể thêm khách mới hoặc nạp lại {LEGACY_DATA.length} khách mẫu gốc.</p>
                                                 </div>
-                                                <button type="button" onClick={handleImportLegacyData} className="btn-native shrink-0 px-4 py-2.5 bg-amber-500 text-white rounded-xl text-xs font-bold shadow-2xs">Nạp Mẫu</button>
+                                                <button type="button" onClick={handleImportLegacyData} className="btn-native shrink-0 px-3.5 py-2.5 bg-amber-500 text-white rounded-xl text-xs font-bold shadow-2xs">Nạp 39 Mẫu</button>
                                             </div>
                                         )}
 
@@ -2783,6 +2900,11 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                                             <i className="fa-solid fa-cloud-arrow-down"></i> Tải Từ Sheet
                                                         </button>
                                                     </>
+                                                )}
+                                                {(activeCustomers.length > 0 || activeOrders.length > 0) && (
+                                                    <button type="button" onClick={handleResetAllCrmData} className="col-span-2 btn-native py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5">
+                                                        <i className="fa-solid fa-broom"></i> Làm Sạch Dữ Liệu Khách Hàng & SP (Về 0)
+                                                    </button>
                                                 )}
                                                 {!isStandaloneApp && (
                                                     <button type="button" onClick={handleInstallAppClick} className="col-span-2 btn-native py-2.5 bg-indigo-600 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-xs">
@@ -2865,7 +2987,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                     </div>
                                 )}
 
-                                {/* SUB-TAB: PROFILES (BỘ LỌC THÔNG MINH + THAO TÁC 1 CHẠM + CHỈNH SỬA ĐẦY ĐỦ) */}
+                                {/* SUB-TAB: PROFILES */}
                                 {activeScreen === 'profiles' && (() => {
                                     const in30Days = addDaysSafely(todayStr, 30);
                                     const thisMonth = todayStr.slice(5, 7);
@@ -2910,7 +3032,6 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                                 {crmSearch && <button type="button" onClick={() => setCrmSearch('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"><i className="fa-solid fa-xmark"></i></button>}
                                             </div>
 
-                                            {/* THANH BỘ LỌC THÔNG MINH */}
                                             <div className="flex gap-1.5 overflow-x-auto scrollbar-hide py-0.5">
                                                 {[
                                                     { id: 'all', label: 'Tất cả' },
@@ -2959,16 +3080,20 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                                                 }} className="btn-native p-2.5 bg-slate-100 text-slate-600 rounded-xl text-xs"><i className="fa-solid fa-pen"></i></button>
                                                                 <button type="button" onClick={() => {
                                                                     requestConfirm(`Đưa khách hàng ${c.name} vào thùng rác?`, async () => {
-                                                                        let cur = [...crmCustomers];
-                                                                        const idx = cur.findIndex(x => x.id === c.id);
-                                                                        if (idx > -1) { cur[idx].deletedAt = Date.now(); await saveCrmCustomers(cur); }
+                                                                        const nowTs = Date.now();
+                                                                        const updatedCus = crmCustomers.map(x => x.id === c.id ? { ...x, deletedAt: nowTs } : x);
+                                                                        const updatedOrd = crmOrders.map(o => o.customerId === c.id && !o.deletedAt ? { ...o, deletedAt: nowTs } : o);
+                                                                        setCrmCustomers(updatedCus);
+                                                                        setCrmOrders(updatedOrd);
+                                                                        await localforage.setItem('super_crm_customers_v4', updatedCus);
+                                                                        await localforage.setItem('super_crm_orders_v4', updatedOrd);
+                                                                        triggerAutoPush({ customers: updatedCus, orders: updatedOrd });
                                                                         closeConfirm();
                                                                         showToast("Đã đưa vào thùng rác!");
                                                                     });
                                                                 }} className="btn-native p-2.5 bg-red-50 text-red-600 rounded-xl text-xs"><i className="fa-solid fa-trash-can"></i></button>
                                                             </div>
 
-                                                            {/* THANH THAO TÁC NHANH 1 CHẠM (ZALO GỘP / GỌI / COPY BH GỘP) */}
                                                             <div className="grid grid-cols-3 gap-1.5 my-2.5">
                                                                 <a href={`tel:${(c.phone || '').replace(/\D/g, '')}`} className="btn-native py-2 bg-slate-100 text-slate-700 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
                                                                     <i className="fa-solid fa-phone text-blue-600"></i> Gọi Điện
@@ -2993,7 +3118,6 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                                                 </a>
                                                             </div>
 
-                                                            {/* VOUCHER CỦA KHÁCH */}
                                                             <div className="my-2.5 p-3 bg-pink-50/70 rounded-2xl border border-pink-100">
                                                                 <div className="flex justify-between items-center mb-1.5">
                                                                     <span className="text-[10px] font-black uppercase text-pink-700"><i className="fa-solid fa-ticket mr-1"></i> Ưu Đãi / Voucher</span>
@@ -3025,7 +3149,6 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                                                 )}
                                                             </div>
 
-                                                            {/* LỊCH SỬ ĐƠN HÀNG (CÓ GHI CHÚ SP + NÚT SỬA TỪNG SẢN PHẨM) */}
                                                             <div className="border-t border-slate-100 pt-2.5 space-y-1.5">
                                                                 <div className="flex justify-between items-center text-[10px] font-black uppercase text-slate-400 mb-1">
                                                                     <span>Sản phẩm ({cOrders.length})</span>
@@ -3231,6 +3354,11 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                                     const idx = cur.findIndex(x => x.id === editingCatalogId);
                                                     if (idx > -1) cur[idx] = { ...catalogForm, id: editingCatalogId };
                                                 } else {
+                                                    const normName = removeAccents(catalogForm.name).replace(/\s+/g, ' ');
+                                                    const exists = cur.some(c => removeAccents(c.name || '').replace(/\s+/g, ' ') === normName);
+                                                    if (exists) {
+                                                        return showToast("Sản phẩm này đã có sẵn trong Kho!");
+                                                    }
                                                     cur.unshift({ ...catalogForm, id: 'CAT_' + Date.now() });
                                                 }
                                                 await saveCrmCatalog(cur);
@@ -3356,9 +3484,13 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                                             </div>
                                                             <div className="flex gap-1.5">
                                                                 <button type="button" onClick={async () => {
-                                                                    let cur = [...crmCustomers];
-                                                                    const idx = cur.findIndex(x => x.id === c.id);
-                                                                    if (idx > -1) { cur[idx].deletedAt = null; await saveCrmCustomers(cur); }
+                                                                    const updatedCus = crmCustomers.map(x => x.id === c.id ? { ...x, deletedAt: null } : x);
+                                                                    const updatedOrd = crmOrders.map(o => o.customerId === c.id ? { ...o, deletedAt: null } : o);
+                                                                    setCrmCustomers(updatedCus);
+                                                                    setCrmOrders(updatedOrd);
+                                                                    await localforage.setItem('super_crm_customers_v4', updatedCus);
+                                                                    await localforage.setItem('super_crm_orders_v4', updatedOrd);
+                                                                    triggerAutoPush({ customers: updatedCus, orders: updatedOrd });
                                                                     showToast("Đã khôi phục khách hàng!");
                                                                 }} className="btn-native px-3 py-1.5 bg-blue-50 text-blue-700 font-bold rounded-xl text-xs">Khôi phục</button>
                                                                 <button type="button" onClick={() => {
@@ -3409,19 +3541,28 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                     </div>
                                 )}
 
-                                {/* SUB-TAB: VIỆC HÔM NAY (CARE - GỘP SẢN PHẨM + CHECKLIST ĐÃ XONG) */}
+                                {/* SUB-TAB: VIỆC HÔM NAY (CARE) */}
                                 {activeScreen === 'care' && (
                                     <div className="max-w-2xl mx-auto space-y-3 fade-in">
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
                                                 <i className="fa-solid fa-bell text-red-500 text-lg"></i>
-                                                <h3 className="font-bold text-slate-800 text-sm uppercase">Lịch chăm sóc hôm nay ({todayTasks.length})</h3>
+                                                <h3 className="font-bold text-slate-800 text-sm uppercase">Chăm sóc hôm nay ({todayTasks.length})</h3>
                                             </div>
-                                            {todayTasks.length > 0 && (
-                                                <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
-                                                    Xong {todayTasks.filter(t => completedTasks[t.id]).length}/{todayTasks.length}
-                                                </span>
-                                            )}
+                                            <div className="flex items-center gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setEditingPolicyId(null); setShowPolicyEditorModal(true); }}
+                                                    className="btn-native px-2.5 py-1.5 bg-teal-50 text-teal-700 border border-teal-200 rounded-xl text-[11px] font-bold flex items-center gap-1"
+                                                >
+                                                    <i className="fa-solid fa-pen-to-square"></i> Sửa Mẫu CSBH
+                                                </button>
+                                                {todayTasks.length > 0 && (
+                                                    <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1.5 rounded-xl">
+                                                        {todayTasks.filter(t => completedTasks[t.id]).length}/{todayTasks.length}
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
 
                                         {todayTasks.length === 0 ? (
@@ -3474,7 +3615,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                     </div>
                                 )}
 
-                                {/* SUB-TAB: THÊM / CẬP NHẬT KHÁCH HÀNG (TỐI GIẢN SIÊU TỐC) */}
+                                {/* SUB-TAB: THÊM / CẬP NHẬT KHÁCH HÀNG */}
                                 {activeScreen === 'add_customer' && (
                                     <div className="max-w-xl mx-auto bg-white p-4 md:p-6 rounded-3xl border border-slate-200/80 shadow-2xs fade-in">
                                         <div className="flex justify-between items-center mb-4">
@@ -3639,7 +3780,7 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                     </div>
                                 )}
 
-                                {/* SUB-TAB: LÊN ĐƠN HÀNG (NHIỀU SẢN PHẨM + GHI CHÚ RIÊNG TỪNG SẢN PHẨM) */}
+                                {/* SUB-TAB: LÊN ĐƠN HÀNG */}
                                 {activeScreen === 'add_order' && (
                                     <div className="max-w-xl mx-auto bg-white p-4 md:p-5 rounded-3xl border border-slate-200/80 shadow-2xs fade-in">
                                         <div className="flex justify-between items-center mb-3">
@@ -3669,26 +3810,35 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                             if (!targetCusId) return showToast("Vui lòng chọn khách hàng!");
 
                                             const curOrd = [...crmOrders];
+                                            const catalogCandidates = [];
                                             let addedCount = 0;
                                             orderForm.products.forEach((p, idx) => {
                                                 if (!p.productGroup.trim()) return;
+                                                const cleanName = p.productGroup.trim();
                                                 curOrd.unshift({
                                                     id: 'ORD_' + Date.now() + '_' + idx,
                                                     customerId: targetCusId,
                                                     orderCode: orderForm.orderCode,
                                                     purchaseDate: orderForm.purchaseDate,
                                                     deliveryDate: orderForm.deliveryDate,
-                                                    productGroup: p.productGroup.trim(),
+                                                    productGroup: cleanName,
                                                     productNote: (p.productNote || '').trim(),
                                                     warrantyEndDate: addDaysSafely(orderForm.deliveryDate, parseInt(p.warrantyDuration || 1) * 365)
+                                                });
+                                                catalogCandidates.push({
+                                                    name: cleanName,
+                                                    warrantyDuration: p.warrantyDuration || '1',
+                                                    exchangeValue: p.exchangeValue || '30',
+                                                    exchangeUnit: p.exchangeUnit || 'days'
                                                 });
                                                 addedCount++;
                                             });
 
                                             if (addedCount === 0) return showToast("Vui lòng nhập ít nhất 1 sản phẩm!");
                                             await saveCrmOrders(curOrd);
+                                            await syncProductsToCatalog(catalogCandidates);
                                             setCrmTab('profiles');
-                                            showToast(`Đã lưu đơn (${addedCount} sản phẩm)!`);
+                                            showToast(`Đã lưu đơn (${addedCount} SP) & cập nhật Kho!`);
                                         }} className="space-y-3.5">
                                             <div className="flex gap-4 border-b pb-2">
                                                 <label className="flex items-center gap-1.5 text-xs font-bold cursor-pointer"><input type="radio" checked={orderCustomerMode === 'old'} onChange={() => setOrderCustomerMode('old')} /> Khách cũ</label>
@@ -3725,7 +3875,6 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                                 </div>
                                             </div>
 
-                                            {/* DANH SÁCH SẢN PHẨM TRONG ĐƠN */}
                                             <div className="space-y-3">
                                                 {orderForm.products.map((prod, pIdx) => (
                                                     <div key={prod.id} className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5 relative">
@@ -4361,21 +4510,23 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                         </div>
                     )}
 
-                    {/* MODAL UP NHIỀU ẢNH QR TÍCH LŨY (KHẮC PHỤC LỖI CHỌN 1 ẢNH/LẦN TRÊN APK) */}
+                    {/* MODAL UP NHIỀU ẢNH QR TÍCH LŨY (HOẠT ĐỘNG TỐT TRÊN CẢ WEB & APK) */}
                     {showBulkQrModal && (
                         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[115] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in">
                             <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-md max-h-[88vh] flex flex-col bottom-sheet">
                                 <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden shrink-0"></div>
                                 <div className="flex justify-between items-center mb-2 shrink-0">
-                                    <h4 className="font-black text-slate-800 text-sm flex items-center gap-1.5">
-                                        <i className="fa-solid fa-images text-indigo-600"></i> Thêm Nhiều Ảnh QR ({bulkQrQueue.length} ảnh)
-                                    </h4>
-                                    <button type="button" onClick={() => setShowBulkQrModal(false)} className="btn-native p-2 bg-slate-100 text-slate-500 rounded-full"><i className="fa-solid fa-xmark"></i></button>
+                                    <h3 className="font-black text-base text-slate-900 flex items-center gap-2">
+                                        <i className="fa-solid fa-images text-indigo-600"></i> Up Nhiều Ảnh QR ({bulkQrQueue.length})
+                                    </h3>
+                                    <button type="button" onClick={() => setShowBulkQrModal(false)} className="btn-native p-2 text-slate-400 bg-slate-100 rounded-full">
+                                        <i className="fa-solid fa-xmark"></i>
+                                    </button>
                                 </div>
-                                <p className="text-[11px] text-slate-500 mb-3 shrink-0">Bấm nút bên dưới để thêm từng ảnh hoặc nhiều ảnh vào hàng đợi, chọn Tab đích rồi bấm Lưu Tất Cả.</p>
 
-                                <label className="btn-native w-full py-3 bg-indigo-50 text-indigo-700 border-2 border-dashed border-indigo-300 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 cursor-pointer mb-3 shrink-0">
-                                    <i className="fa-solid fa-plus"></i> Chọn Thêm Ảnh QR Từ Thư Viện
+                                <label className="btn-native mb-3 py-3 bg-indigo-50 text-indigo-700 border-2 border-dashed border-indigo-300 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shrink-0">
+                                    <i className="fa-solid fa-plus-circle text-base"></i>
+                                    <span>+ Chọn Thêm Ảnh QR Từ Thư Viện</span>
                                     <input
                                         type="file"
                                         accept="image/*"
@@ -4385,15 +4536,13 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                             const files = Array.from(e.target.files || []);
                                             if (files.length === 0) return;
                                             const newItems = [];
-                                            for (const file of files) {
-                                                const dataUrl = await compressQrImage(file);
-                                                const cleanName = removeAccents(file.name);
-                                                const matchedTab = qrList.find(q => cleanName.includes(removeAccents(q.name))) || qrList[0];
+                                            for (let i = 0; i < files.length; i++) {
+                                                const dataUrl = await compressQrImage(files[i]);
                                                 newItems.push({
-                                                    uid: 'bqr_' + Date.now() + Math.random(),
+                                                    uid: 'bqr_' + Date.now() + '_' + i,
                                                     dataUrl,
-                                                    fileName: file.name,
-                                                    targetTabId: matchedTab?.id || ''
+                                                    targetId: qrList[0]?.id || '',
+                                                    newTabName: ''
                                                 });
                                             }
                                             setBulkQrQueue(prev => [...prev, ...newItems]);
@@ -4402,53 +4551,171 @@ Dữ liệu cần xử lý: [DÁN TIN NHẮN / ẢNH MUA HÀNG VÀO ĐÂY]`;
                                     />
                                 </label>
 
-                                <div className="overflow-y-auto flex-1 space-y-2 pr-1">
+                                <div className="overflow-y-auto flex-1 space-y-2.5 pr-1">
                                     {bulkQrQueue.length === 0 ? (
-                                        <div className="py-8 text-center text-xs text-slate-400">Chưa có ảnh nào trong danh sách chờ.</div>
+                                        <div className="text-center py-8 text-xs text-slate-400">
+                                            Bấm nút phía trên để chọn 1 hoặc nhiều ảnh QR vào danh sách chờ phân loại.
+                                        </div>
                                     ) : (
                                         bulkQrQueue.map((item, idx) => (
-                                            <div key={item.uid} className="p-2.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center gap-2.5">
-                                                <img src={item.dataUrl} alt="" className="w-12 h-12 object-contain rounded-xl bg-white border shrink-0" />
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="text-[10px] text-slate-400 truncate mb-1">{item.fileName}</div>
+                                            <div key={item.uid} className="p-2.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center gap-3">
+                                                <img src={item.dataUrl} alt="QR" className="w-16 h-16 object-contain bg-white rounded-xl border shrink-0" />
+                                                <div className="flex-1 space-y-1.5 min-w-0">
                                                     <select
-                                                        value={item.targetTabId}
+                                                        value={item.targetId}
                                                         onChange={e => {
                                                             const next = [...bulkQrQueue];
-                                                            next[idx].targetTabId = e.target.value;
+                                                            next[idx].targetId = e.target.value;
                                                             setBulkQrQueue(next);
                                                         }}
-                                                        className="w-full p-1.5 bg-white border rounded-lg text-xs font-bold"
+                                                        className="w-full p-2 bg-white border rounded-xl text-xs font-bold"
                                                     >
-                                                        {qrList.map(q => <option key={q.id} value={q.id}>{q.name}</option>)}
+                                                        {qrList.map(q => <option key={q.id} value={q.id}>Gán vào: {q.name}</option>)}
+                                                        <option value="__NEW__">+ Tạo Tab mới cho ảnh này</option>
                                                     </select>
+                                                    {item.targetId === '__NEW__' && (
+                                                        <input
+                                                            type="text"
+                                                            placeholder="Nhập tên Tab mới..."
+                                                            value={item.newTabName}
+                                                            onChange={e => {
+                                                                const next = [...bulkQrQueue];
+                                                                next[idx].newTabName = e.target.value;
+                                                                setBulkQrQueue(next);
+                                                            }}
+                                                            className="w-full p-2 bg-white border rounded-xl text-xs font-bold"
+                                                        />
+                                                    )}
                                                 </div>
-                                                <button type="button" onClick={() => setBulkQrQueue(bulkQrQueue.filter((_, i) => i !== idx))} className="p-2 text-red-500"><i className="fa-solid fa-trash-can text-xs"></i></button>
+                                                <button type="button" onClick={() => setBulkQrQueue(prev => prev.filter((_, i) => i !== idx))} className="btn-native p-2 text-red-500 bg-red-50 rounded-xl shrink-0">
+                                                    <i className="fa-solid fa-trash-can text-xs"></i>
+                                                </button>
                                             </div>
                                         ))
                                     )}
                                 </div>
 
-                                <div className="flex gap-2 mt-4 shrink-0">
-                                    <button type="button" onClick={() => setShowBulkQrModal(false)} className="btn-native flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-xs">Hủy</button>
+                                {bulkQrQueue.length > 0 && (
                                     <button
                                         type="button"
-                                        disabled={bulkQrQueue.length === 0}
                                         onClick={async () => {
-                                            const updated = { ...qrImages };
-                                            bulkQrQueue.forEach(it => {
-                                                if (it.targetTabId) updated[it.targetTabId] = it.dataUrl;
+                                            let nextList = [...qrList];
+                                            let nextImgs = { ...qrImages };
+                                            let lastId = activeQr;
+                                            bulkQrQueue.forEach((item, idx) => {
+                                                if (item.targetId === '__NEW__') {
+                                                    const newId = 'qr_' + Date.now() + '_' + idx;
+                                                    const title = item.newTabName.trim() || `Mã QR Mới ${idx + 1}`;
+                                                    nextList.push({ id: newId, name: title, desc: 'Quét mã tại App Quà Tặng VIP để nhận ưu đãi.', bg: 'bg-pink-50', text: 'text-pink-700' });
+                                                    nextImgs[newId] = item.dataUrl;
+                                                    lastId = newId;
+                                                } else if (item.targetId) {
+                                                    nextImgs[item.targetId] = item.dataUrl;
+                                                    lastId = item.targetId;
+                                                }
                                             });
-                                            setQrImages(updated);
-                                            await saveQrLocally(null, updated);
+                                            setQrList(nextList);
+                                            setQrImages(nextImgs);
+                                            if (lastId) setActiveQr(lastId);
+                                            await saveQrLocally(nextList, nextImgs);
                                             setShowBulkQrModal(false);
                                             setBulkQrQueue([]);
-                                            showToast(`Đã lưu ${bulkQrQueue.length} ảnh QR vĩnh viễn!`);
+                                            showToast(`Đã lưu ${bulkQrQueue.length} ảnh QR!`);
                                         }}
-                                        className="btn-native flex-[2] py-3 bg-indigo-600 disabled:opacity-40 text-white rounded-xl font-bold text-xs shadow-xs"
+                                        className="btn-native mt-3 w-full py-3.5 bg-indigo-600 text-white rounded-xl font-bold text-xs shadow-xs shrink-0"
                                     >
-                                        Lưu Tất Cả ({bulkQrQueue.length})
+                                        Lưu Tất Cả ({bulkQrQueue.length} Ảnh)
                                     </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* MODAL TÙY CHỈNH MẪU CHÍNH SÁCH BẢO HÀNH TRONG CSKH */}
+                    {showPolicyEditorModal && (
+                        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[125] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in">
+                            <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-lg max-h-[88vh] flex flex-col bottom-sheet">
+                                <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden shrink-0"></div>
+                                <div className="flex justify-between items-center mb-2 shrink-0">
+                                    <h3 className="font-black text-base text-slate-900 flex items-center gap-2">
+                                        <i className="fa-solid fa-file-shield text-teal-600"></i> Tùy Chỉnh Mẫu CSBH Gửi Zalo
+                                    </h3>
+                                    <div className="flex items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                requestConfirm("Khôi phục toàn bộ câu văn Chính sách BH về bản gốc?", () => {
+                                                    savePoliciesLocally(defaultWarrantyPoliciesInit);
+                                                    setEditingPolicyId(null);
+                                                    closeConfirm();
+                                                    showToast("Đã khôi phục mẫu gốc!");
+                                                });
+                                            }}
+                                            className="btn-native px-2.5 py-1.5 bg-slate-100 text-slate-600 rounded-xl text-[10px] font-bold"
+                                        >
+                                            Mặc định
+                                        </button>
+                                        <button type="button" onClick={() => setShowPolicyEditorModal(false)} className="btn-native p-2 text-slate-400 bg-slate-100 rounded-full">
+                                            <i className="fa-solid fa-xmark"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <p className="text-[11px] text-slate-500 mb-3 shrink-0 leading-relaxed">
+                                    Hệ thống sẽ <strong>tự động nhận diện</strong> loại hàng khách mua (Hàng Mới, Đèn NLMT/Phụ kiện 1 đổi 1, hoặc Hàng Trưng bày/Đã sử dụng) để chèn đúng mẫu câu văn dưới đây khi bạn bấm <strong>Copy / Zalo</strong> ở mục CSKH.
+                                </p>
+
+                                <div className="overflow-y-auto flex-1 space-y-3 pr-1">
+                                    {warrantyPolicies.map(pol => {
+                                        const isEditing = editingPolicyId === pol.id;
+                                        return (
+                                            <div key={pol.id} className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <div>
+                                                        <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">{pol.badge}</span>
+                                                        <h4 className="font-bold text-slate-800 text-xs mt-1">{pol.title}</h4>
+                                                    </div>
+                                                    {!isEditing ? (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => { setEditingPolicyId(pol.id); setEditingPolicyText(pol.content); }}
+                                                            className="btn-native px-3 py-1.5 bg-white text-slate-700 border border-slate-200 rounded-xl text-xs font-bold shadow-2xs"
+                                                        >
+                                                            <i className="fa-solid fa-pen mr-1"></i> Sửa Câu Văn
+                                                        </button>
+                                                    ) : (
+                                                        <div className="flex gap-1.5">
+                                                            <button type="button" onClick={() => setEditingPolicyId(null)} className="btn-native px-2.5 py-1.5 bg-white text-slate-600 border rounded-xl text-xs font-bold">Hủy</button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    const updated = warrantyPolicies.map(p => p.id === pol.id ? { ...p, content: editingPolicyText } : p);
+                                                                    savePoliciesLocally(updated);
+                                                                    setEditingPolicyId(null);
+                                                                    showToast("Đã lưu câu văn CSBH!");
+                                                                }}
+                                                                className="btn-native px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold"
+                                                            >
+                                                                Lưu
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {isEditing ? (
+                                                    <textarea
+                                                        rows="6"
+                                                        value={editingPolicyText}
+                                                        onChange={e => setEditingPolicyText(e.target.value)}
+                                                        className="w-full p-2.5 bg-white border-2 border-teal-400 rounded-xl text-xs text-slate-800 leading-relaxed outline-none"
+                                                    ></textarea>
+                                                ) : (
+                                                    <div className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed bg-white p-2.5 rounded-xl border border-slate-100">
+                                                        {pol.content}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         </div>

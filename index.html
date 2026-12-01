@@ -123,7 +123,7 @@
         const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
         // CẤU HÌNH MẶC ĐỊNH ĐÃ TÍCH HỢP SẴN
-        const APP_VERSION = "v5.1 Full-S24Ultra";
+        const APP_VERSION = "v5.2 Full-S24Ultra";
         const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzab-OMZStAsoXJxFKcwmEreCd6hvXdvT5nKprZWWTf_60WhGFFCNsPllNR-Xj5H0nO/exec";
         const DEFAULT_GITHUB_PAGES_URL = "https://thuandoanphamquang-prog.github.io/-MX-Smart/";
         const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6IQ333rHCI004IsrYaaTw9kYVt7nQ7C7dsJ3FYpFQnbMw";
@@ -147,8 +147,14 @@
 
 function doPost(e) {
   try {
-    var sheet = getOrCreateSheet();
     var jsonString = e.postData.contents;
+    var parsed = JSON.parse(jsonString);
+
+    if (parsed && parsed.action === "ai_scan") {
+      return handleAiScanProxy(parsed);
+    }
+
+    var sheet = getOrCreateSheet();
     sheet.clear();
     if (jsonString.length <= 49000) {
       sheet.getRange("A1").setValue(jsonString);
@@ -167,6 +173,59 @@ function doPost(e) {
     return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
   }
+}
+
+function handleAiScanProxy(payload) {
+  var apiKey = String(payload.apiKey || "").trim();
+  var promptText = String(payload.promptText || "");
+  var imageParts = payload.imageParts || [];
+
+  if (!apiKey) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Thiếu Gemini API Key!" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  var models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+  var lastError = "Không kết nối được Gemini API";
+
+  for (var i = 0; i < models.length; i++) {
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/" + models[i] + ":generateContent?key=" + encodeURIComponent(apiKey);
+    var requestBody = {
+      contents: [{ parts: [{ text: promptText }].concat(imageParts) }],
+      generationConfig: { temperature: 0.1 }
+    };
+
+    var options = {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify(requestBody),
+      muteHttpExceptions: true
+    };
+
+    var response = UrlFetchApp.fetch(url, options);
+    var code = response.getResponseCode();
+    var text = response.getContentText();
+
+    if (code === 200) {
+      var data = JSON.parse(text);
+      var rawText = "";
+      try {
+        rawText = data.candidates[0].content.parts[0].text;
+      } catch (e) {}
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", rawText: rawText, model: models[i] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } else {
+      try {
+        var errObj = JSON.parse(text);
+        lastError = (errObj.error && errObj.error.message) ? errObj.error.message : ("HTTP " + code);
+      } catch (e) {
+        lastError = "HTTP " + code;
+      }
+    }
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ status: "error", message: lastError }))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 function getOrCreateSheet() {
@@ -956,7 +1015,7 @@ function getOrCreateSheet() {
                         updatedCatalog.unshift({
                             id: 'CAT_' + Date.now() + '_' + idx + Math.random().toString(36).substring(2, 5),
                             name: rawName,
-                            warrantyType: 'years',
+                            warrantyType: item.warrantyType || 'years',
                             warrantyDuration: String(item.warrantyDuration || '1'),
                             exchangeValue: String(item.exchangeValue || '30'),
                             exchangeUnit: item.exchangeUnit || 'days'
@@ -971,89 +1030,112 @@ function getOrCreateSheet() {
                 return updatedCatalog;
             };
 
-            // HÀM GỌI GEMINI API QUÉT ẢNH LẤY JSON
+            // TRÍCH XUẤT JSON TỪ ẢNH BẰNG AI QUA GOOGLE APPS SCRIPT PROXY
             const extractJsonFromImages = async (files, mode = 'crm') => {
-                const cleanKey = (geminiApiKey || DEFAULT_GEMINI_API_KEY || '').trim();
+                const cleanKey = (geminiApiKey || '').trim();
                 if (!cleanKey) {
-                    showToast("Vui lòng nhập Gemini API Key để quét ảnh!");
-                    setTempGeminiKey('');
+                    showToast("Vui lòng nhập Gemini API Key trong Sync -> Gemini AI!");
                     setCloudTab('ai');
                     setShowCloudModal(true);
                     return null;
                 }
-                if (!files || files.length === 0) return null;
 
                 setIsAiScanning(true);
-                setAiScanStatusText(`Đang xử lý ${files.length} ảnh...`);
+                setAiScanStatusText(`Đang tối ưu ${files.length} ảnh...`);
+
                 try {
                     const imageParts = [];
-                    for (let i = 0; i < files.length; i++) {
-                        const prepared = await prepareImageForAi(files[i]);
-                        imageParts.push({ inlineData: { mimeType: prepared.mimeType, data: prepared.data } });
+                    for (const file of files) {
+                        const part = await prepareImageForAi(file);
+                        imageParts.push({ inlineData: { mimeType: part.mimeType, data: part.data } });
                     }
 
                     const promptText = mode === 'crm'
-                        ? `Đọc toàn bộ thông tin từ các hình ảnh hóa đơn / phiếu giao hàng / tin nhắn mua hàng này và trích xuất thành mảng JSON chuẩn xác 100% theo cấu trúc sau (ngày hôm nay là ${todayStr}, nếu thiếu năm thì mặc định năm hiện tại, nếu thiếu thời hạn bảo hành thì suy luận theo ngành hàng thông thường: điện thoại 12 tháng, điện máy 24 tháng). Tuyệt đối không giải thích thêm, chỉ trả về duy nhất chuỗi JSON bắt đầu bằng [ và kết thúc bằng ]:
+                        ? `Đọc hình ảnh hóa đơn / tin nhắn đơn hàng Điện Máy Xanh (ĐMX) / Thế Giới Di Động (TGDĐ) và trích xuất thành mảng JSON chuẩn xác. Chỉ trả về duy nhất chuỗi JSON bắt đầu bằng [ và kết thúc bằng ], không giải thích thêm.
+Cấu trúc:
 [
   {
     "salutation": "Anh hoặc Chị",
-    "name": "Tên Khách Hàng",
+    "name": "Họ tên khách hàng",
     "phone": "Số điện thoại viết liền không dấu cách",
-    "dob": "YYYY-MM-DD hoặc để trống",
-    "address": "Địa chỉ cụ thể",
-    "orderCode": "Mã đơn hàng nếu có (VD: 03797SO...)",
-    "purchaseDate": "YYYY-MM-DD",
-    "deliveryDate": "YYYY-MM-DD",
+    "dob": "",
+    "address": "Địa chỉ giao hàng nếu có",
+    "orderCode": "Mã đơn hàng (ví dụ 03797SO...)",
+    "purchaseDate": "${todayStr}",
+    "deliveryDate": "${todayStr}",
     "products": [
       {
-        "productName": "Tên sản phẩm đầy đủ + giá tiền nếu có",
+        "productName": "Tên sản phẩm + giá tiền ngắn gọn (VD: Máy lạnh Daikin 1hp 10tr5)",
+        "productCondition": "new",
         "warrantyMonths": 12,
         "exchangeValue": 30,
         "exchangeUnit": "days",
-        "note": "Ghi chú riêng của sản phẩm (cọc tiền, hàng trưng bày, quà tặng...) nếu có"
+        "note": "Ghi chú cọc, quà tặng nếu có"
       }
     ]
   }
 ]`
-                        : `Đọc toàn bộ thông tin Phiếu Mua Hàng (PMH) / Voucher khuyến mãi từ các hình ảnh này và trích xuất thành JSON chuẩn xác 100% theo cấu trúc sau. Tuyệt đối không giải thích thêm, chỉ trả về duy nhất chuỗi JSON:
+                        : `Đọc hình ảnh Phiếu Mua Hàng (PMH) / Voucher giảm giá Điện Máy Xanh và trích xuất thành JSON object nhóm theo ngành hàng (ICT, Điện Tử, Tủ Lạnh, Máy Giặt, Lọc Nước, Gia Dụng, Đặc Biệt). Chỉ trả về duy nhất chuỗi JSON bắt đầu bằng { và kết thúc bằng }, không giải thích thêm.
+Cấu trúc:
 {
-  "Tên Ngành Hàng (chọn 1 trong: ICT, Điện Tử, Tủ Lạnh, Máy Giặt, Lọc Nước, Gia Dụng, Đặc Biệt)": [
+  "Tên Ngành Hàng": [
     {
       "value": "500.000đ",
-      "condition": "Điều kiện áp dụng cụ thể",
+      "condition": "Điều kiện áp dụng đầy đủ của phiếu",
       "qty": 1,
-      "expiry": "DD/MM/YYYY hoặc để trống nếu không có"
+      "expiry": "DD/MM/YYYY nếu có"
     }
   ]
 }`;
 
-                    setAiScanStatusText("AI đang đọc hóa đơn & tạo JSON...");
-                    const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
-                    let resData = null;
-                    let lastErrMsg = "Không thể kết nối Gemini API";
+                    setAiScanStatusText("Đang gửi ảnh qua Google Sheet Proxy...");
+                    let rawText = '';
 
-                    for (const modelName of modelsToTry) {
-                        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`;
-                        const response = await fetch(url, {
+                    if (gasUrl) {
+                        const proxyRes = await fetch(gasUrl, {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                             body: JSON.stringify({
-                                contents: [{ parts: [{ text: promptText }, ...imageParts] }],
-                                generationConfig: { temperature: 0.1 }
+                                action: 'ai_scan',
+                                apiKey: cleanKey,
+                                promptText,
+                                imageParts
                             })
                         });
-                        const json = await response.json();
-                        if (response.ok) {
-                            resData = json;
-                            break;
+                        const proxyJson = await proxyRes.json();
+                        if (proxyJson.status === 'success') {
+                            rawText = proxyJson.rawText || '';
                         } else {
-                            lastErrMsg = json?.error?.message || `Lỗi HTTP ${response.status}`;
+                            throw new Error(proxyJson.message || "Lỗi Proxy Apps Script (Hãy nhớ Triển khai lại phiên bản mới trên Apps Script)");
                         }
+                    } else {
+                        const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+                        let resData = null;
+                        let lastErrMsg = "Không thể kết nối Gemini API";
+
+                        for (const modelName of modelsToTry) {
+                            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+                            const response = await fetch(url, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    contents: [{ parts: [{ text: promptText }, ...imageParts] }],
+                                    generationConfig: { temperature: 0.1 }
+                                })
+                            });
+                            const json = await response.json();
+                            if (response.ok) {
+                                resData = json;
+                                break;
+                            } else {
+                                lastErrMsg = json?.error?.message || `Lỗi HTTP ${response.status}`;
+                            }
+                        }
+
+                        if (!resData) throw new Error(lastErrMsg);
+                        rawText = resData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
                     }
 
-                    if (!resData) throw new Error(lastErrMsg);
-
-                    const rawText = resData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
                     const jsonMatch = rawText.match(/(\[[\s\S]*\]|\{[\s\S]*\})/);
                     const cleanedJson = jsonMatch ? jsonMatch[0].trim() : rawText.trim().replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '');
                     JSON.parse(cleanedJson);
@@ -1073,26 +1155,50 @@ function getOrCreateSheet() {
                 const k = (tempGeminiKey || '').trim();
                 if (!k) return showToast("Vui lòng dán mã API Key vào ô trước!");
                 setIsAiScanning(true);
+                setAiScanStatusText("Đang kiểm tra kết nối AI...");
                 try {
-                    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(k)}`;
-                    const res = await fetch(url, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ contents: [{ parts: [{ text: "Trả lời ngắn gọn: OK" }] }] })
-                    });
-                    const data = await res.json();
-                    if (res.ok) {
-                        setGeminiApiKey(k);
-                        localStorage.setItem('dmx_gemini_api_key', k);
-                        triggerAutoPush({ geminiApiKey: k });
-                        showToast("Kết nối thành công! API Key hoạt động tốt.");
+                    if (gasUrl) {
+                        const proxyRes = await fetch(gasUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({
+                                action: 'ai_scan',
+                                apiKey: k,
+                                promptText: 'Trả lời ngắn gọn: OK',
+                                imageParts: []
+                            })
+                        });
+                        const data = await proxyRes.json();
+                        if (data.status === 'success') {
+                            setGeminiApiKey(k);
+                            localStorage.setItem('dmx_gemini_api_key', k);
+                            triggerAutoPush({ geminiApiKey: k });
+                            showToast("Kết nối qua Google Sheet thành công! Key hoạt động tốt.");
+                        } else {
+                            showToast("Lỗi AI: " + (data.message || "Không hợp lệ"));
+                        }
                     } else {
-                        showToast("Lỗi kết nối: " + (data?.error?.message || "Không hợp lệ"));
+                        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(k)}`;
+                        const res = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ contents: [{ parts: [{ text: "Trả lời ngắn gọn: OK" }] }] })
+                        });
+                        const data = await res.json();
+                        if (res.ok) {
+                            setGeminiApiKey(k);
+                            localStorage.setItem('dmx_gemini_api_key', k);
+                            triggerAutoPush({ geminiApiKey: k });
+                            showToast("Kết nối thành công! API Key hoạt động tốt.");
+                        } else {
+                            showToast("Lỗi kết nối: " + (data?.error?.message || "Không hợp lệ"));
+                        }
                     }
                 } catch (e) {
                     showToast("Lỗi mạng khi kiểm tra Key!");
                 } finally {
                     setIsAiScanning(false);
+                    setAiScanStatusText('');
                 }
             };
 
@@ -3511,9 +3617,9 @@ function getOrCreateSheet() {
                                         <div className="space-y-3">
                                             <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-950 space-y-1.5 leading-relaxed">
                                                 <div className="font-black uppercase text-amber-800 flex items-center gap-1.5">
-                                                    <i className="fa-solid fa-wand-magic-sparkles"></i> Quét Ảnh Hóa Đơn & PMH Trực Tiếp
+                                                    <i className="fa-solid fa-wand-magic-sparkles"></i> Quét Ảnh Hóa Đơn & PMH Qua Proxy
                                                 </div>
-                                                <p className="text-[11px]">Hỗ trợ cả mã <strong>AQ.Ab8RN6...</strong> và <strong>AIzaSy...</strong> từ Google AI Studio.</p>
+                                                <p className="text-[11px]">Sử dụng Google Sheet Apps Script làm cầu nối trung gian giúp quét ảnh ổn định trên điện thoại mà không bị chặn.</p>
                                                 <a href="https://aistudio.google.com/app/apikey" target="_blank" className="inline-block text-[11px] font-bold text-blue-600 underline">Mở Google AI Studio &rarr;</a>
                                             </div>
                                             <div>
@@ -3536,8 +3642,11 @@ function getOrCreateSheet() {
 
                                     {cloudTab === 'script' && (
                                         <div className="space-y-3">
+                                            <div className="text-[11px] text-slate-600 bg-slate-50 p-3 rounded-2xl border leading-relaxed">
+                                                Sau khi dán mã mới vào Apps Script, nhớ chọn <strong>Triển khai &rarr; Quản lý các bản triển khai &rarr; Chỉnh sửa &rarr; Phiên bản mới</strong> để kích hoạt Proxy AI.
+                                            </div>
                                             <div className="relative">
-                                                <textarea readOnly value={APPS_SCRIPT_TEMPLATE} className="w-full h-48 p-3 bg-slate-900 text-emerald-400 font-mono text-[11px] rounded-2xl outline-none resize-none"></textarea>
+                                                <textarea readOnly value={APPS_SCRIPT_TEMPLATE} className="w-full h-44 p-3 bg-slate-900 text-emerald-400 font-mono text-[11px] rounded-2xl outline-none resize-none"></textarea>
                                                 <button onClick={() => { copyText(APPS_SCRIPT_TEMPLATE); showToast("Đã copy mã Google Apps Script!"); }} className="btn-native absolute top-2 right-2 px-3 py-1.5 bg-white text-slate-900 rounded-lg text-[10px] font-bold shadow"><i className="fa-regular fa-copy mr-1"></i> Copy Mã</button>
                                             </div>
                                         </div>

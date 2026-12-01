@@ -4,19 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
     
-    <!-- CẤU HÌNH PWA STANDALONE CHO SAMSUNG S24 ULTRA & ANDROID -->
+    <!-- CẤU HÌNH PWA STANDALONE & ICON TRỢ LÝ ĐMX CHO SAMSUNG S24 ULTRA -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#ffffff">
-    <meta name="application-name" content="ĐMX Smart">
+    <meta name="application-name" content="Trợ lý ĐMX">
+    
+    <link rel="icon" type="image/png" href="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=2">
+    <link rel="apple-touch-icon" href="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=2">
+    <link rel="manifest" href="https://thuandoanphamquang-prog.github.io/-MX-Smart/manifest.json?v=2">
     
     <!-- CHỐNG CACHE CŨ KHI CẬP NHẬT TRÊN GITHUB -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     
-    <title>Siêu Trợ Lý ĐMX - CRM & Sổ Tay</title>
+    <title>Trợ lý ĐMX - CRM & Sổ Tay</title>
 
     <!-- THƯ VIỆN LÕI -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -27,33 +31,6 @@
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-    <!-- MANIFEST ĐỘNG NHÚNG SẴN CHO PWA -->
-    <script>
-        (function() {
-            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#4f46e5"/></linearGradient></defs><rect width="512" height="512" rx="115" fill="url(#g)"/><path d="M294 64L128 288h118l-28 160 166-224H266l28-160z" fill="#facc15"/></svg>`;
-            const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
-            const manifest = {
-                name: "Siêu Trợ Lý ĐMX - CRM & Sổ Tay",
-                short_name: "ĐMX Smart",
-                start_url: "https://thuandoanphamquang-prog.github.io/-MX-Smart/",
-                scope: "https://thuandoanphamquang-prog.github.io/-MX-Smart/",
-                display: "standalone",
-                orientation: "portrait",
-                background_color: "#f8fafc",
-                theme_color: "#2563eb",
-                icons: [
-                    { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-                    { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
-                ]
-            };
-            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-            const link = document.createElement('link');
-            link.rel = 'manifest';
-            link.href = URL.createObjectURL(blob);
-            document.head.appendChild(link);
-        })();
-    </script>
 
     <style>
         * {
@@ -146,7 +123,7 @@
         const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
         // CẤU HÌNH MẶC ĐỊNH ĐÃ TÍCH HỢP SẴN
-        const APP_VERSION = "v5.0 Full-S24Ultra";
+        const APP_VERSION = "v5.1 Full-S24Ultra";
         const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzab-OMZStAsoXJxFKcwmEreCd6hvXdvT5nKprZWWTf_60WhGFFCNsPllNR-Xj5H0nO/exec";
         const DEFAULT_GITHUB_PAGES_URL = "https://thuandoanphamquang-prog.github.io/-MX-Smart/";
         const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6IQ333rHCI004IsrYaaTw9kYVt7nQ7C7dsJ3FYpFQnbMw";
@@ -812,7 +789,7 @@ function getOrCreateSheet() {
 
             const [quydoiSearch, setQuydoiSearch] = useState('');
 
-            // BH Thợ ĐMX (Hỗ trợ CE, CE_LG, ICT và Bảng Full 5 bảng)
+            // BH Thợ ĐMX
             const [bhView, setBhView] = useState('nhanh');
             const [bhGroup, setBhGroup] = useState('CE');
             const [bhPrice, setBhPrice] = useState('');
@@ -874,14 +851,12 @@ function getOrCreateSheet() {
             const [crmContacts, setCrmContacts] = useState([]);
             const setCrmTab = setActiveScreen;
 
-            // Lọc khách hàng hoạt động và loại bỏ đơn mồ côi
             const activeCustomers = useMemo(() => crmCustomers.filter(c => !c.deletedAt), [crmCustomers]);
             const deletedCustomers = useMemo(() => crmCustomers.filter(c => c.deletedAt), [crmCustomers]);
             const activeCustomerIds = useMemo(() => new Set(activeCustomers.map(c => c.id)), [activeCustomers]);
             const activeOrders = useMemo(() => crmOrders.filter(o => !o.deletedAt && activeCustomerIds.has(o.customerId)), [crmOrders, activeCustomerIds]);
             const deletedOrders = useMemo(() => crmOrders.filter(o => o.deletedAt), [crmOrders]);
 
-            // Bộ lọc thông minh & phân trang Hồ sơ
             const [profileFilter, setProfileFilter] = useState('ALL');
             const [visibleProfileCount, setVisibleProfileCount] = useState(20);
             const [completedTasksToday, setCompletedTasksToday] = useState(() => {
@@ -900,7 +875,6 @@ function getOrCreateSheet() {
                 });
             };
 
-            // Form khách hàng & đơn hàng
             const [editingCustomerId, setEditingCustomerId] = useState(null);
             const [customerForm, setCustomerForm] = useState({
                 salutation: 'Anh', customSalutation: '', name: '', phone: '', address: '', dob: '', companyName: '', taxCode: '', companyAddress: '', tags: [], privateNote: ''
@@ -964,7 +938,7 @@ function getOrCreateSheet() {
                 return () => window.removeEventListener('popstate', handlePopState);
             }, [showPolicyModal, showInstallGuideModal, showBulkQrModal, editingOrderModal.isOpen, showCloudModal, showJsonModal, isFabOpen, voucherModal.isOpen, editOrderCodeModal.isOpen, confirmModal.isOpen, showAddPmhModal, showImportPmh, showAddQr, activeScreen]);
 
-            // TỰ ĐỘNG CẬP NHẬT SẢN PHẨM VÀO KHO SP (CÓ KIỂM TRA TRÙNG LẶP)
+            // TỰ ĐỘNG CẬP NHẬT SẢN PHẨM VÀO KHO SP
             const syncProductsToCatalog = async (newItemsList, currentCatalogList = crmCatalog) => {
                 if (!Array.isArray(newItemsList) || newItemsList.length === 0) return currentCatalogList;
                 let updatedCatalog = [...currentCatalogList];
@@ -997,7 +971,7 @@ function getOrCreateSheet() {
                 return updatedCatalog;
             };
 
-            // HÀM GỌI GEMINI API QUÉT ẢNH LẤY JSON (HỖ TRỢ CẢ KEY AQ.Ab8... VÀ AIzaSy...)
+            // HÀM GỌI GEMINI API QUÉT ẢNH LẤY JSON
             const extractJsonFromImages = async (files, mode = 'crm') => {
                 const cleanKey = (geminiApiKey || DEFAULT_GEMINI_API_KEY || '').trim();
                 if (!cleanKey) {
@@ -1401,7 +1375,7 @@ function getOrCreateSheet() {
                 return `Dạ em chào ${sal} ${shortName},\nCảm ơn ${sal} đã tin tưởng mua sắm tại ĐMX ạ!\n\n📦 Thông tin sản phẩm của mình:\n${prodLines}\n\n${policyBlocks.join('\n\n')}\n\n${sal} lưu tin nhắn này lại nhé, trong quá trình sử dụng cần hỗ trợ hay bảo hành gì cứ nhắn trực tiếp cho em ạ!`;
             };
 
-            // TẠO LỊCH CHĂM SÓC TỰ ĐỘNG (TỰ ĐỘNG GỘP NHIỀU SẢN PHẨM CỦA CÙNG 1 KHÁCH TRONG NGÀY)
+            // TẠO LỊCH CHĂM SÓC TỰ ĐỘNG
             const generateCareTasks = useCallback(() => {
                 const rawTasksByDate = {};
                 activeOrders.forEach(o => {
@@ -1485,7 +1459,6 @@ function getOrCreateSheet() {
             const allTasks = useMemo(() => generateCareTasks(), [generateCareTasks]);
             const todayTasks = allTasks[todayStr] || [];
 
-            // Cảnh báo Sinh nhật & Voucher sắp hết hạn
             const upcomingAlerts = useMemo(() => {
                 const alerts = [];
                 const now = new Date();
@@ -1509,7 +1482,6 @@ function getOrCreateSheet() {
                 return alerts;
             }, [activeCustomers]);
 
-            // Lọc danh sách khách hàng
             const filteredCustomers = useMemo(() => {
                 const q = removeAccents(crmSearch);
                 const now = new Date();
@@ -1543,7 +1515,6 @@ function getOrCreateSheet() {
                 });
             }, [activeCustomers, activeOrders, crmSearch, profileFilter]);
 
-            // Xuất CSV & Backup
             const exportToCSV = () => {
                 try {
                     let csvContent = "Mã KH,Danh xưng,Tên KH,Số điện thoại,Địa chỉ,Tổng SP\n";
@@ -1597,7 +1568,6 @@ function getOrCreateSheet() {
                 reader.readAsText(file);
             };
 
-            // Giỏ hàng tạm & Auto-fill SĐT
             const addToDraftCart = (productGroup, warMonths = 12) => {
                 setDraftCart(prev => [...prev, { id: 'draft_' + Date.now() + Math.random(), productGroup, warrantyDuration: String(Math.round(warMonths / 12) || 1), exchangeValue: '30', exchangeUnit: 'days' }]);
                 showToast(`Đã thêm "${productGroup}" vào giỏ hàng!`);
@@ -1635,7 +1605,6 @@ function getOrCreateSheet() {
                 } catch (e) { showToast("Vui lòng nhập tay SĐT"); }
             };
 
-            // Vuốt ngang chuyển tab trong Sổ tay
             const handleTouchStartAssist = (e) => { swipeStartX.current = e.touches[0].clientX; };
             const handleTouchEndAssist = (e) => {
                 if (swipeStartX.current === null) return;
@@ -1648,7 +1617,6 @@ function getOrCreateSheet() {
                 }
             };
 
-            // LỚP PHỦ LOADING KHI AI QUÉT ẢNH
             const AiScanningOverlay = () => {
                 if (!isAiScanning) return null;
                 return (
@@ -1669,12 +1637,10 @@ function getOrCreateSheet() {
                     {/* THANH TRẠNG THÁI TRÊN CÙNG */}
                     <div className="bg-white/95 backdrop-blur-md px-4 pb-2.5 pt-safe flex items-center justify-between shrink-0 z-50 border-b border-slate-200/70">
                         <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-xs">
-                                <i className="fa-solid fa-bolt text-sm text-amber-300"></i>
-                            </div>
+                            <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=2" alt="Trợ lý ĐMX" className="w-9 h-9 rounded-xl object-cover shadow-xs border border-blue-200" />
                             <div>
                                 <div className="text-[13px] font-black tracking-tight leading-none flex items-center gap-1.5">
-                                    <span>ĐMX SMART</span>
+                                    <span>TRỢ LÝ ĐMX</span>
                                     <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
                                 </div>
                                 <div className="text-[9px] font-semibold text-slate-400 mt-0.5">{APP_VERSION}</div>
@@ -2288,7 +2254,7 @@ function getOrCreateSheet() {
                                     </div>
                                 )}
 
-                                {/* TAB: MÃ QR (HỖ TRỢ UP NHIỀU ẢNH TÍCH LŨY & NỀN SÁNG QUÉT MÃ) */}
+                                {/* TAB: MÃ QR */}
                                 {assistTab === 'qr' && (
                                     <div className="max-w-2xl mx-auto space-y-3 fade-in">
                                         <div className="flex gap-2 overflow-x-auto scrollbar-hide py-1 items-center">
@@ -2518,9 +2484,7 @@ function getOrCreateSheet() {
                                                 {!isStandaloneApp && (
                                                     <div className="bg-indigo-50 border border-indigo-200 p-3.5 rounded-3xl flex items-center justify-between gap-3">
                                                         <div className="flex items-center gap-2.5">
-                                                            <div className="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-                                                                <i className="fa-solid fa-mobile-screen-button text-sm"></i>
-                                                            </div>
+                                                            <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=2" alt="Icon" className="w-10 h-10 rounded-xl object-cover shrink-0 border border-indigo-200" />
                                                             <div>
                                                                 <h4 className="font-black text-indigo-950 text-xs">Cài App Lên Màn Hình Chính</h4>
                                                                 <p className="text-[10px] text-indigo-700 mt-0.5">Ẩn thanh địa chỉ trình duyệt, chạy như app gốc trên S24 Ultra.</p>
@@ -3041,7 +3005,7 @@ function getOrCreateSheet() {
                                     </div>
                                 )}
 
-                                {/* SUB-TAB: VIỆC HÔM NAY (GỘP SẢN PHẨM + CHÍNH SÁCH BH TÙY CHỈNH) */}
+                                {/* SUB-TAB: VIỆC HÔM NAY */}
                                 {activeScreen === 'care' && (
                                     <div className="max-w-2xl mx-auto space-y-3 fade-in">
                                         <div className="flex items-center justify-between gap-2 mb-2">
@@ -3203,7 +3167,7 @@ function getOrCreateSheet() {
                                     </div>
                                 )}
 
-                                {/* SUB-TAB: LÊN ĐƠN HÀNG (TỰ ĐỘNG CẬP NHẬT VÀO KHO SP) */}
+                                {/* SUB-TAB: LÊN ĐƠN HÀNG */}
                                 {activeScreen === 'add_order' && (
                                     <div className="max-w-xl mx-auto bg-white p-4 md:p-5 rounded-3xl border border-slate-200/80 shadow-2xs fade-in">
                                         <div className="flex justify-between items-center mb-3">
@@ -3607,12 +3571,12 @@ function getOrCreateSheet() {
                             <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-sm bottom-sheet">
                                 <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden"></div>
                                 <h4 className="font-black text-slate-900 text-base mb-2 flex items-center gap-2">
-                                    <i className="fa-solid fa-mobile-screen-button text-indigo-600"></i> Cài App Lên S24 Ultra
+                                    <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=2" className="w-7 h-7 rounded-lg" /> Cài App Lên S24 Ultra
                                 </h4>
                                 <div className="space-y-2.5 text-xs text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border mb-4">
-                                    <div><strong>Bước 1:</strong> Mở link <span className="text-blue-600 font-bold break-all">{githubUrl}</span> bằng <strong>Chrome</strong> hoặc <strong>Samsung Internet</strong>.</div>
-                                    <div><strong>Bước 2:</strong> Bấm dấu <strong>3 chấm (⋮)</strong> ở góc trên cùng bên phải (Chrome) hoặc <strong>3 gạch (≡)</strong> ở góc dưới (Samsung Internet).</div>
-                                    <div><strong>Bước 3:</strong> Chọn <strong>"Thêm vào Màn hình chính"</strong> &rarr; Bấm <strong>"Cài đặt"</strong>. Biểu tượng <strong>ĐMX Smart</strong> sẽ xuất hiện ngoài màn hình chính và chạy toàn màn hình không thanh địa chỉ!</div>
+                                    <div><strong>Bước 1:</strong> Đảm bảo đã tải cả 3 file (<code>index.html</code>, <code>manifest.json</code>, <code>icon1.png</code>) lên cùng thư mục GitHub.</div>
+                                    <div><strong>Bước 2:</strong> Mở link <span className="text-blue-600 font-bold break-all">{githubUrl}</span> bằng <strong>Chrome</strong> &rarr; bấm dấu <strong>3 chấm (⋮)</strong> góc trên phải.</div>
+                                    <div><strong>Bước 3:</strong> Chọn <strong>"Thêm vào Màn hình chính"</strong> &rarr; Bấm <strong>"Cài đặt"</strong> (nếu trước đó đã cài icon cũ thì hãy xóa icon cũ đi trước khi cài lại nhé).</div>
                                 </div>
                                 <div className="flex gap-2">
                                     <button onClick={() => { copyText(githubUrl); showToast("Đã copy Link GitHub!"); }} className="btn-native flex-1 py-3 bg-indigo-50 text-indigo-700 font-bold rounded-xl text-xs">Copy Link</button>
@@ -3828,7 +3792,7 @@ function getOrCreateSheet() {
                         </div>
                     )}
 
-                    {/* MODAL UP NHIỀU ẢNH QR TÍCH LŨY (CHỐNG LỖI CHỌN 1 ẢNH TRÊN ANDROID) */}
+                    {/* MODAL UP NHIỀU ẢNH QR TÍCH LŨY */}
                     {showBulkQrModal && (
                         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[115] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in">
                             <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-md max-h-[88vh] flex flex-col bottom-sheet">

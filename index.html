@@ -11,16 +11,11 @@
     <meta name="theme-color" content="#ffffff">
     <meta name="application-name" content="Trợ lý ĐMX">
     
-    <link rel="icon" type="image/png" href="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=2">
-    <link rel="apple-touch-icon" href="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=2">
-    <link rel="manifest" href="https://thuandoanphamquang-prog.github.io/-MX-Smart/manifest.json?v=2">
+    <link rel="icon" type="image/png" href="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=3">
+    <link rel="apple-touch-icon" href="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=3">
+    <link rel="manifest" href="https://thuandoanphamquang-prog.github.io/-MX-Smart/manifest.json?v=3">
     
-    <!-- CHỐNG CACHE CŨ KHI CẬP NHẬT TRÊN GITHUB -->
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    
-    <title>Trợ lý ĐMX - CRM & Sổ Tay</title>
+    <title>Trợ lý ĐMX - CRM & Sổ Tay Premium</title>
 
     <!-- THƯ VIỆN LÕI -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -115,6 +110,15 @@
         .dark-theme input, .dark-theme textarea, .dark-theme select { background-color: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
         .dark-theme .qr-bright-box { background-color: #ffffff !important; color: #0f172a !important; }
     </style>
+
+    <!-- ĐĂNG KÝ SERVICE WORKER CHẠY OFFLINE 100% -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+    </script>
 </head>
 <body>
     <div id="root"></div>
@@ -123,13 +127,18 @@
         const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
         // CẤU HÌNH MẶC ĐỊNH ĐÃ TÍCH HỢP SẴN
-        const APP_VERSION = "v5.2 Full-S24Ultra";
+        const APP_VERSION = "v6.1 Pro-S24Ultra";
         const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzab-OMZStAsoXJxFKcwmEreCd6hvXdvT5nKprZWWTf_60WhGFFCNsPllNR-Xj5H0nO/exec";
         const DEFAULT_GITHUB_PAGES_URL = "https://thuandoanphamquang-prog.github.io/-MX-Smart/";
         const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6IQ333rHCI004IsrYaaTw9kYVt7nQ7C7dsJ3FYpFQnbMw";
 
         // MÃ GOOGLE APPS SCRIPT MẪU
-        const APPS_SCRIPT_TEMPLATE = `function doGet(e) {
+        const APPS_SCRIPT_TEMPLATE = `function capQuyenKetNoiAI() {
+  var res = UrlFetchApp.fetch("https://www.google.com", { muteHttpExceptions: true });
+  Logger.log("Đã cấp quyền thành công! Mã phản hồi: " + res.getResponseCode());
+}
+
+function doGet(e) {
   var sheet = getOrCreateSheet();
   var meta = sheet.getRange("A2").getValue();
   if (meta && String(meta).indexOf("MULTI_CHUNK:") === 0) {
@@ -185,55 +194,64 @@ function handleAiScanProxy(payload) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
-  var models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
-  var lastError = "Không kết nối được Gemini API";
+  var models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest", "gemini-2.5-pro"];
+  try {
+    var listRes = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(apiKey), { muteHttpExceptions: true });
+    if (listRes.getResponseCode() === 200) {
+      var listJson = JSON.parse(listRes.getContentText());
+      if (listJson && listJson.models) {
+        for (var m = 0; m < listJson.models.length; m++) {
+          var mObj = listJson.models[m];
+          var mName = String(mObj.name || "").replace("models/", "");
+          var methods = mObj.supportedGenerationMethods || [];
+          if (methods.indexOf("generateContent") !== -1 && mName.indexOf("flash") !== -1 && models.indexOf(mName) === -1) {
+            models.unshift(mName);
+          }
+        }
+      }
+    }
+  } catch (e) {}
 
+  var errors = [];
   for (var i = 0; i < models.length; i++) {
     var url = "https://generativelanguage.googleapis.com/v1beta/models/" + models[i] + ":generateContent?key=" + encodeURIComponent(apiKey);
     var requestBody = {
       contents: [{ parts: [{ text: promptText }].concat(imageParts) }],
       generationConfig: { temperature: 0.1 }
     };
-
     var options = {
       method: "post",
       contentType: "application/json",
       payload: JSON.stringify(requestBody),
       muteHttpExceptions: true
     };
-
     var response = UrlFetchApp.fetch(url, options);
     var code = response.getResponseCode();
     var text = response.getContentText();
-
     if (code === 200) {
       var data = JSON.parse(text);
       var rawText = "";
-      try {
-        rawText = data.candidates[0].content.parts[0].text;
-      } catch (e) {}
+      try { rawText = data.candidates[0].content.parts[0].text; } catch (e) {}
       return ContentService.createTextOutput(JSON.stringify({ status: "success", rawText: rawText, model: models[i] }))
         .setMimeType(ContentService.MimeType.JSON);
     } else {
       try {
         var errObj = JSON.parse(text);
-        lastError = (errObj.error && errObj.error.message) ? errObj.error.message : ("HTTP " + code);
+        var msg = (errObj.error && errObj.error.message) ? errObj.error.message : ("HTTP " + code);
+        errors.push("[" + models[i] + "]: " + msg);
       } catch (e) {
-        lastError = "HTTP " + code;
+        errors.push("[" + models[i] + "]: HTTP " + code);
       }
     }
   }
-
-  return ContentService.createTextOutput(JSON.stringify({ status: "error", message: lastError }))
+  return ContentService.createTextOutput(JSON.stringify({ status: "error", message: errors[0] || "Không kết nối được AI" }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
 function getOrCreateSheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("CRM_DB");
-  if (!sheet) {
-    sheet = ss.insertSheet("CRM_DB");
-  }
+  if (!sheet) { sheet = ss.insertSheet("CRM_DB"); }
   return sheet;
 }`;
 
@@ -737,6 +755,33 @@ function getOrCreateSheet() {
             const [toast, setToast] = useState({ show: false, msg: "" });
             const [isOnline, setIsOnline] = useState(navigator.onLine);
 
+            // KHÓA BẢO MẬT PIN 4 SỐ
+            const [appPin, setAppPin] = useState(() => localStorage.getItem('dmx_app_pin') || '');
+            const [isAppLocked, setIsAppLocked] = useState(() => Boolean(localStorage.getItem('dmx_app_pin')));
+            const [pinEntry, setPinEntry] = useState('');
+            const [pinSetupInput, setPinSetupInput] = useState('');
+
+            const handlePinKeyPress = (digit) => {
+                triggerHaptic();
+                if (pinEntry.length >= 4) return;
+                const next = pinEntry + digit;
+                setPinEntry(next);
+                if (next.length === 4) {
+                    if (next === appPin) {
+                        setTimeout(() => {
+                            setIsAppLocked(false);
+                            setPinEntry('');
+                            showToast("Đã mở khóa Trợ lý ĐMX!");
+                        }, 120);
+                    } else {
+                        setTimeout(() => {
+                            setPinEntry('');
+                            showToast("Mã PIN không đúng, vui lòng thử lại!");
+                        }, 200);
+                    }
+                }
+            };
+
             // Dark Mode
             const [darkMode, setDarkMode] = useState(() => localStorage.getItem('dmx_dark_mode') === 'true');
             useEffect(() => {
@@ -855,6 +900,14 @@ function getOrCreateSheet() {
             const [bhCat, setBhCat] = useState('Tivi');
             const [bhFullFilter, setBhFullFilter] = useState('ALL');
 
+            // TƯ VẤN NHANH: GỢI Ý PMH & GÓI BH TỰ ĐỘNG
+            const [showAdvisorModal, setShowAdvisorModal] = useState(false);
+            const [advisorPrice, setAdvisorPrice] = useState('');
+            const [advisorCat, setAdvisorCat] = useState('Máy lạnh');
+
+            // PHÓNG TO MÃ QR TOÀN MÀN HÌNH
+            const [zoomedQrModal, setZoomedQrModal] = useState({ isOpen: false, img: '', name: '', desc: '' });
+
             // PMH Data
             const [pmhData, setPmhData] = useState(() => {
                 try {
@@ -866,6 +919,8 @@ function getOrCreateSheet() {
             const [pmhCat, setPmhCat] = useState('Tất cả');
             const [showImportPmh, setShowImportPmh] = useState(false);
             const [importPmhInput, setImportPmhInput] = useState('');
+            const [pmhOverwriteMode, setPmhOverwriteMode] = useState(true);
+            const [pmhAiFilterRule, setPmhAiFilterRule] = useState(() => localStorage.getItem('dmx_pmh_ai_filter_rule') || 'Bỏ qua các PMH đã hết lượt / số lượng bằng 0 hoặc đã hết hạn sử dụng.');
             const [showAddPmhModal, setShowAddPmhModal] = useState(false);
             const [newPmhInput, setNewPmhInput] = useState({ group: 'Đặc Biệt', value: '', condition: '', qty: 1, expiry: '' });
 
@@ -875,31 +930,33 @@ function getOrCreateSheet() {
                 triggerAutoPush({ pmhData: newData });
             };
 
-            // Mã QR Data & Ảnh
+            // Mã QR Data & Ảnh (LƯU INDEXEDDB QUA LOCALFORAGE KHÔNG GIỚI HẠN 5MB)
             const [qrList, setQrList] = useState(() => {
                 try {
                     const saved = localStorage.getItem('dmx_app_qr_list_v6');
                     return saved ? JSON.parse(saved) : defaultQrListInit;
                 } catch (e) { return defaultQrListInit; }
             });
-            const [qrImages, setQrImages] = useState(() => {
-                try {
-                    const saved = localStorage.getItem('dmx_app_qr_images_v6');
-                    return saved ? JSON.parse(saved) : {};
-                } catch (e) { return {}; }
-            });
+            const [qrImages, setQrImages] = useState({});
             const [activeQr, setActiveQr] = useState(qrList[0]?.id || null);
             const [showAddQr, setShowAddQr] = useState(false);
             const [newQrInput, setNewQrInput] = useState({ name: '', desc: '', id: null });
             const [showBulkQrModal, setShowBulkQrModal] = useState(false);
             const [bulkQrItems, setBulkQrItems] = useState([]);
 
-            const saveQrLocally = (newList, newImages) => {
+            const saveQrLocally = async (newList, newImages) => {
                 try {
                     if (newList) localStorage.setItem('dmx_app_qr_list_v6', JSON.stringify(newList));
-                    if (newImages) localStorage.setItem('dmx_app_qr_images_v6', JSON.stringify(newImages));
+                    if (newImages) {
+                        await localforage.setItem('dmx_app_qr_images_idb_v1', newImages);
+                    }
                 } catch (e) {}
-                if (newList) triggerAutoPush({ qrList: newList });
+                if (newList || newImages) {
+                    triggerAutoPush({
+                        ...(newList ? { qrList: newList } : {}),
+                        ...(newImages ? { qrImages: newImages } : {})
+                    });
+                }
             };
 
             // CRM STATES
@@ -925,13 +982,27 @@ function getOrCreateSheet() {
                 } catch (e) { return []; }
             });
 
-            const toggleTaskCompleted = (taskId) => {
+            // ĐÁNH DẤU ĐÃ GỬI CSBH CHO KHÁCH HÀNG
+            const markCustomerCsbhSent = async (customerId) => {
+                let cur = [...crmCustomers];
+                const idx = cur.findIndex(c => c.id === customerId);
+                if (idx > -1) {
+                    cur[idx] = { ...cur[idx], csbhSent: true, csbhSentAt: Date.now() };
+                    await saveCrmCustomers(cur);
+                }
+            };
+
+            const toggleTaskCompleted = (taskId, customerId, taskType) => {
                 triggerHaptic();
+                const isAlreadyDone = completedTasksToday.includes(taskId);
                 setCompletedTasksToday(prev => {
-                    const updated = prev.includes(taskId) ? prev.filter(id => id !== taskId) : [...prev, taskId];
+                    const updated = isAlreadyDone ? prev.filter(id => id !== taskId) : [...prev, taskId];
                     try { localStorage.setItem('dmx_completed_tasks', JSON.stringify({ [todayStr]: updated })); } catch (e) {}
                     return updated;
                 });
+                if (!isAlreadyDone && taskType === 'day_1' && customerId) {
+                    markCustomerCsbhSent(customerId);
+                }
             };
 
             const [editingCustomerId, setEditingCustomerId] = useState(null);
@@ -975,6 +1046,8 @@ function getOrCreateSheet() {
             useEffect(() => {
                 window.history.pushState({ page: 'app' }, '');
                 const handlePopState = () => {
+                    if (zoomedQrModal.isOpen) { setZoomedQrModal(prev => ({ ...prev, isOpen: false })); window.history.pushState({ page: 'app' }, ''); return; }
+                    if (showAdvisorModal) { setShowAdvisorModal(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showPolicyModal) { setShowPolicyModal(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showInstallGuideModal) { setShowInstallGuideModal(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showBulkQrModal) { setShowBulkQrModal(false); window.history.pushState({ page: 'app' }, ''); return; }
@@ -995,7 +1068,7 @@ function getOrCreateSheet() {
                 };
                 window.addEventListener('popstate', handlePopState);
                 return () => window.removeEventListener('popstate', handlePopState);
-            }, [showPolicyModal, showInstallGuideModal, showBulkQrModal, editingOrderModal.isOpen, showCloudModal, showJsonModal, isFabOpen, voucherModal.isOpen, editOrderCodeModal.isOpen, confirmModal.isOpen, showAddPmhModal, showImportPmh, showAddQr, activeScreen]);
+            }, [zoomedQrModal.isOpen, showAdvisorModal, showPolicyModal, showInstallGuideModal, showBulkQrModal, editingOrderModal.isOpen, showCloudModal, showJsonModal, isFabOpen, voucherModal.isOpen, editOrderCodeModal.isOpen, confirmModal.isOpen, showAddPmhModal, showImportPmh, showAddQr, activeScreen]);
 
             // TỰ ĐỘNG CẬP NHẬT SẢN PHẨM VÀO KHO SP
             const syncProductsToCatalog = async (newItemsList, currentCatalogList = crmCatalog) => {
@@ -1034,7 +1107,7 @@ function getOrCreateSheet() {
             const extractJsonFromImages = async (files, mode = 'crm') => {
                 const cleanKey = (geminiApiKey || '').trim();
                 if (!cleanKey) {
-                    showToast("Vui lòng nhập Gemini API Key trong Sync -> Gemini AI!");
+                    showToast("Vui lòng nhập Gemini API Key trong Sync -> AI Key!");
                     setCloudTab('ai');
                     setShowCloudModal(true);
                     return null;
@@ -1075,7 +1148,9 @@ Cấu trúc:
     ]
   }
 ]`
-                        : `Đọc hình ảnh Phiếu Mua Hàng (PMH) / Voucher giảm giá Điện Máy Xanh và trích xuất thành JSON object nhóm theo ngành hàng (ICT, Điện Tử, Tủ Lạnh, Máy Giặt, Lọc Nước, Gia Dụng, Đặc Biệt). Chỉ trả về duy nhất chuỗi JSON bắt đầu bằng { và kết thúc bằng }, không giải thích thêm.
+                        : `Đọc hình ảnh Phiếu Mua Hàng (PMH) / Voucher giảm giá Điện Máy Xanh và trích xuất thành JSON object nhóm theo ngành hàng (ICT, Điện Tử, Tủ Lạnh, Máy Giặt, Lọc Nước, Gia Dụng, Đặc Biệt).
+${pmhAiFilterRule && pmhAiFilterRule.trim() ? `\nĐIỀU KIỆN LỌC BẮT BUỘC (TUYỆT ĐỐI KHÔNG TRÍCH XUẤT CÁC PHIẾU VI PHẠM ĐIỀU KIỆN NÀY):\n- ${pmhAiFilterRule.trim()}\n` : ''}
+Chỉ trả về duy nhất chuỗi JSON bắt đầu bằng { và kết thúc bằng }, không giải thích thêm. Nếu tất cả phiếu đều bị loại bởi điều kiện lọc thì trả về {}.
 Cấu trúc:
 {
   "Tên Ngành Hàng": [
@@ -1109,7 +1184,7 @@ Cấu trúc:
                             throw new Error(proxyJson.message || "Lỗi Proxy Apps Script (Hãy nhớ Triển khai lại phiên bản mới trên Apps Script)");
                         }
                     } else {
-                        const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+                        const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
                         let resData = null;
                         let lastErrMsg = "Không thể kết nối Gemini API";
 
@@ -1202,7 +1277,7 @@ Cấu trúc:
                 }
             };
 
-            // CLOUD SYNC FUNCTIONS (GOOGLE SHEET)
+            // CLOUD SYNC FUNCTIONS (GOOGLE SHEET - BAO GỒM CẢ ẢNH QR)
             const pushDataToCloud = async (overridePayload = {}, manual = false) => {
                 if (!gasUrl) { if (manual) showToast("Chưa nhập Link Apps Script!"); return; }
                 setSyncStatus('syncing');
@@ -1215,6 +1290,7 @@ Cấu trúc:
                         contacts: overridePayload.contacts !== undefined ? overridePayload.contacts : crmContacts,
                         pmhData: overridePayload.pmhData !== undefined ? overridePayload.pmhData : pmhData,
                         qrList: overridePayload.qrList !== undefined ? overridePayload.qrList : qrList,
+                        qrImages: overridePayload.qrImages !== undefined ? overridePayload.qrImages : qrImages,
                         warrantyPolicies: overridePayload.warrantyPolicies !== undefined ? overridePayload.warrantyPolicies : warrantyPolicies,
                         geminiApiKey: overridePayload.geminiApiKey !== undefined ? overridePayload.geminiApiKey : geminiApiKey,
                         updatedAt: new Date().toISOString()
@@ -1254,6 +1330,7 @@ Cấu trúc:
                         if (Array.isArray(data.contacts)) { setCrmContacts(data.contacts); await localforage.setItem('super_crm_contacts_v4', data.contacts); }
                         if (data.pmhData && typeof data.pmhData === 'object') { setPmhData(data.pmhData); localStorage.setItem('dmx_app_pmh_data_v3', JSON.stringify(data.pmhData)); }
                         if (Array.isArray(data.qrList)) { setQrList(data.qrList); localStorage.setItem('dmx_app_qr_list_v6', JSON.stringify(data.qrList)); }
+                        if (data.qrImages && typeof data.qrImages === 'object') { setQrImages(data.qrImages); await localforage.setItem('dmx_app_qr_images_idb_v1', data.qrImages); }
                         if (data.warrantyPolicies && typeof data.warrantyPolicies === 'object') { setWarrantyPolicies(data.warrantyPolicies); localStorage.setItem('dmx_warranty_policies_v1', JSON.stringify(data.warrantyPolicies)); }
                         if (data.geminiApiKey) { setGeminiApiKey(data.geminiApiKey); localStorage.setItem('dmx_gemini_api_key', data.geminiApiKey); }
 
@@ -1279,7 +1356,7 @@ Cấu trúc:
                 syncTimeoutRef.current = setTimeout(() => { pushDataToCloud(overridePayload, false); }, 1500);
             };
 
-            // Load CRM Data ban đầu
+            // Load CRM Data & Di chuyển ảnh QR sang IndexedDB (LocalForage)
             useEffect(() => {
                 const loadCrm = async () => {
                     try {
@@ -1288,6 +1365,20 @@ Cấu trúc:
                         const n = await localforage.getItem('super_crm_notes_v4') || [];
                         const cat = await localforage.getItem('super_crm_catalog_v4') || [];
                         const cont = await localforage.getItem('super_crm_contacts_v4') || [];
+
+                        let savedQrImgs = await localforage.getItem('dmx_app_qr_images_idb_v1');
+                        if (!savedQrImgs) {
+                            try {
+                                const legacyLs = localStorage.getItem('dmx_app_qr_images_v6');
+                                if (legacyLs) {
+                                    savedQrImgs = JSON.parse(legacyLs);
+                                    await localforage.setItem('dmx_app_qr_images_idb_v1', savedQrImgs);
+                                    localStorage.removeItem('dmx_app_qr_images_v6');
+                                }
+                            } catch (e) {}
+                        }
+                        if (savedQrImgs) setQrImages(savedQrImgs);
+
                         setCrmCustomers(c);
                         setCrmOrders(o);
                         setCrmNotes(n);
@@ -1307,7 +1398,7 @@ Cấu trúc:
             const saveCrmCatalog = async (data) => { setCrmCatalog(data); await localforage.setItem('super_crm_catalog_v4', data); triggerAutoPush({ catalog: data }); };
             const saveCrmContacts = async (data) => { setCrmContacts(data); await localforage.setItem('super_crm_contacts_v4', data); triggerAutoPush({ contacts: data }); };
 
-            // XỬ LÝ NHẬP JSON AI CHO CRM
+            // XỬ LÝ NHẬP JSON AI CHO CRM (TỰ ĐỘNG CẬP NHẬT ĐỊA CHỈ NẾU ĐỊA CHỈ CŨ SƠ SÀI)
             const handleProcessJsonImport = async () => {
                 if (!jsonInputText.trim()) return showToast("Vui lòng dán chuỗi JSON hoặc chọn ảnh để AI lấy!");
                 try {
@@ -1329,6 +1420,10 @@ Cấu trúc:
                         if (existing) {
                             cusId = existing.id;
                             if (item.dob && !existing.dob) existing.dob = item.dob;
+                            if (item.address && (!existing.address || existing.address.length < 15) && item.address.length > (existing.address || '').length) {
+                                existing.address = item.address;
+                            }
+                            existing.csbhSent = false;
                         } else {
                             cusId = 'CUS_' + Date.now() + Math.random().toString(36).substring(2, 6);
                             currentCustomers.unshift({
@@ -1339,6 +1434,7 @@ Cấu trúc:
                                 dob: item.dob || '',
                                 address: item.address || '',
                                 hasInvoice: false,
+                                csbhSent: false,
                                 createdAt: Date.now()
                             });
                             newCusCount++;
@@ -1411,6 +1507,7 @@ Cấu trúc:
                                 address: item.address,
                                 dob: '',
                                 hasInvoice: false,
+                                csbhSent: false,
                                 createdAt: Date.now()
                             });
                         }
@@ -1481,7 +1578,7 @@ Cấu trúc:
                 return `Dạ em chào ${sal} ${shortName},\nCảm ơn ${sal} đã tin tưởng mua sắm tại ĐMX ạ!\n\n📦 Thông tin sản phẩm của mình:\n${prodLines}\n\n${policyBlocks.join('\n\n')}\n\n${sal} lưu tin nhắn này lại nhé, trong quá trình sử dụng cần hỗ trợ hay bảo hành gì cứ nhắn trực tiếp cho em ạ!`;
             };
 
-            // TẠO LỊCH CHĂM SÓC TỰ ĐỘNG
+            // TẠO LỊCH CHĂM SÓC TỰ ĐỘNG + GỢI Ý BÁN CHÉO THÔNG MINH
             const generateCareTasks = useCallback(() => {
                 const rawTasksByDate = {};
                 activeOrders.forEach(o => {
@@ -1492,17 +1589,35 @@ Cấu trúc:
                     let salutation = cus.salutation || 'Anh';
                     if (salutation === 'tùy chỉnh') salutation = cus.customSalutation || 'Khách';
 
-                    const pushRaw = (date, type, title, orderObj) => {
+                    const pushRaw = (date, type, title, orderObj, upsellBadge = null) => {
                         if (!date) return;
                         if (!rawTasksByDate[date]) rawTasksByDate[date] = [];
-                        rawTasksByDate[date].push({ date, type, title, customer: cus, salutation, order: orderObj });
+                        rawTasksByDate[date].push({ date, type, title, customer: cus, salutation, order: orderObj, upsellBadge });
                     };
 
                     pushRaw(addDaysSafely(start, 1), 'day_1', 'Gửi CS Bảo Hành', o);
                     pushRaw(addDaysSafely(start, 7), 'day_7', 'Hỏi thăm trải nghiệm', o);
+
+                    const lowName = removeAccents(o.productGroup || '');
+                    const isAc = lowName.includes('may lanh') || lowName.includes('dieu hoa');
+                    const isWaterFilter = lowName.includes('loc nuoc') || lowName.includes('karofi') || lowName.includes('kangaroo') || lowName.includes('mutosi') || lowName.includes('korihome');
+
                     for (let i = 1; i <= 4; i++) {
-                        pushRaw(addDaysSafely(start, 180 * i), `period_${i}`, `CS định kỳ (${i * 6} tháng)`, o);
+                        let taskType = `period_${i}`;
+                        let taskTitle = `CS định kỳ (${i * 6} tháng)`;
+                        let badge = null;
+                        if (isAc) {
+                            taskType = `upsell_ac_${i}`;
+                            taskTitle = `Mời Vệ Sinh Máy Lạnh (${i * 6}T)`;
+                            badge = '❄️ Bán chéo: Vệ sinh máy lạnh 320K';
+                        } else if (isWaterFilter) {
+                            taskType = `upsell_wf_${i}`;
+                            taskTitle = `Nhắc Thay Lõi Lọc Nước (${i * 6}T)`;
+                            badge = '💧 Bán chéo: Gói thay lõi -25%';
+                        }
+                        pushRaw(addDaysSafely(start, 180 * i), taskType, taskTitle, o, badge);
                     }
+
                     if (o.warrantyEndDate) {
                         pushRaw(addDaysSafely(o.warrantyEndDate, -30), 'exp_soon', 'Sắp hết hạn bảo hành', o);
                         pushRaw(addDaysSafely(o.warrantyEndDate, 1), 'expired', 'Thông báo hết hạn BH', o);
@@ -1523,6 +1638,7 @@ Cấu trúc:
                                 salutation: item.salutation,
                                 type: item.type,
                                 title: item.title,
+                                upsellBadge: item.upsellBadge,
                                 orders: []
                             };
                         }
@@ -1541,6 +1657,10 @@ Cấu trúc:
                             script = buildMergedWarrantyMessage(g.customer, g.orders);
                         } else if (g.type === 'day_7') {
                             script = `Dạ em chào ${sal} ${shortName},\nCách đây 1 tuần mình có lấy:\n${prodSummary}\nSử dụng máy có êm và hài lòng không ạ? Cần hỗ trợ gì cứ nhắn em nhé!`;
+                        } else if (g.type.startsWith('upsell_ac_')) {
+                            script = `Dạ em chào ${sal} ${shortName},\nSản phẩm ${prodSummary} nhà mình sử dụng đã được 6 tháng rồi ạ. Thời điểm này vệ sinh lưới lọc và bơm gas kiểm tra định kỳ sẽ giúp máy lạnh sâu và tiết kiệm điện hơn hẳn.\nHiện ĐMX đang ưu đãi gói Vệ sinh máy lạnh trọn gói (bao nạp gas) chỉ 320K/năm (2 lần). ${sal} có muốn em đặt lịch thợ qua vệ sinh dịp cuối tuần này không ạ?`;
+                        } else if (g.type.startsWith('upsell_wf_')) {
+                            script = `Dạ em chào ${sal} ${shortName},\nMáy lọc nước ${prodSummary} nhà mình đã đến kỳ thay bộ lõi lọc thô 1-2-3 để đảm bảo nguồn nước tinh khiết nhất cho gia đình mình rồi ạ.\nBên em đang có gói thay lõi chính hãng giảm giá đến 25%, thợ ĐMX đến tận nhà thay miễn phí công. Em kiểm tra đúng mã lõi cho nhà mình nhé ${sal}?`;
                         } else if (g.type.startsWith('period_')) {
                             script = `Dạ em chào ${sal} ${shortName},\nSản phẩm nhà mình:\n${prodSummary}\n${sal} lưu ý kiểm tra bảo dưỡng định kỳ để máy chạy bền bỉ nhé. Cần thợ qua kiểm tra thì nhắn em ạ!`;
                         } else if (g.type === 'exp_soon') {
@@ -1563,7 +1683,16 @@ Cấu trúc:
             }, [activeOrders, activeCustomers, warrantyPolicies]);
 
             const allTasks = useMemo(() => generateCareTasks(), [generateCareTasks]);
-            const todayTasks = allTasks[todayStr] || [];
+
+            // TỰ ĐỘNG ĐẨY VIỆC ĐÃ HOÀN THÀNH XUỐNG CUỐI DANH SÁCH HÔM NAY
+            const todayTasks = useMemo(() => {
+                const raw = allTasks[todayStr] || [];
+                return [...raw].sort((a, b) => {
+                    const aDone = completedTasksToday.includes(a.id) ? 1 : 0;
+                    const bDone = completedTasksToday.includes(b.id) ? 1 : 0;
+                    return aDone - bDone;
+                });
+            }, [allTasks, todayStr, completedTasksToday]);
 
             const upcomingAlerts = useMemo(() => {
                 const alerts = [];
@@ -1588,6 +1717,8 @@ Cấu trúc:
                 return alerts;
             }, [activeCustomers]);
 
+            const unsentCsbhCount = useMemo(() => activeCustomers.filter(c => !c.csbhSent).length, [activeCustomers]);
+
             const filteredCustomers = useMemo(() => {
                 const q = removeAccents(crmSearch);
                 const now = new Date();
@@ -1599,6 +1730,9 @@ Cấu trúc:
                     const ordMatch = cOrders.some(o => removeAccents(o.productGroup + ' ' + o.orderCode).includes(q));
                     if (!cusMatch && !ordMatch) return false;
 
+                    if (profileFilter === 'UNSENT_CSBH') {
+                        return !c.csbhSent;
+                    }
                     if (profileFilter === 'EXP_SOON') {
                         return cOrders.some(o => {
                             if (!o.warrantyEndDate) return false;
@@ -1621,12 +1755,60 @@ Cấu trúc:
                 });
             }, [activeCustomers, activeOrders, crmSearch, profileFilter]);
 
+            // TÍNH TOÁN GỢI Ý PMH & GÓI BH TỰ ĐỘNG CHO MODAL TƯ VẤN NHANH (KÈM INDEX ĐỂ TRỪ KHO 1 CHẠM)
+            const advisorResults = useMemo(() => {
+                const numPrice = parseCurrency(advisorPrice);
+                if (!numPrice) return { matchingPmhs: [], bhTier: null, bhLabel: '' };
+
+                const allPmhs = Object.entries(pmhData).flatMap(([group, items]) =>
+                    Array.isArray(items) ? items.map((it, idx) => ({ ...it, group, idx })) : []
+                ).filter(p => (p.qty === undefined || p.qty > 0));
+
+                const catMap = {
+                    'Máy lạnh': ['điện tử', 'tủ lạnh', 'máy giặt', 'gia dụng'],
+                    'Tivi': ['điện tử'],
+                    'Tủ lạnh': ['tủ lạnh'],
+                    'Máy giặt / Sấy': ['máy giặt'],
+                    'Máy lọc nước': ['lọc nước', 'gia dụng'],
+                    'Điện thoại / Laptop': ['ict'],
+                    'Gia dụng': ['gia dụng']
+                };
+                const targetGroups = catMap[advisorCat] || [];
+                const priceInMillion = numPrice / 1000000;
+
+                const matchingPmhs = allPmhs.filter(p => {
+                    const gLow = removeAccents(p.group || '');
+                    const cLow = removeAccents(p.condition || '');
+                    const groupMatch = targetGroups.some(tg => gLow.includes(tg)) || gLow.includes('đặc biệt') || gLow.includes('dac biet');
+                    if (!groupMatch) return false;
+
+                    if (cLow.includes('duoi 5 trieu') && priceInMillion >= 5) return false;
+                    if (cLow.includes('duoi 10 trieu') && priceInMillion >= 10) return false;
+                    if (cLow.includes('tren 10 trieu') && priceInMillion < 10) return false;
+                    if (cLow.includes('tu 10') && priceInMillion < 10) return false;
+                    if (cLow.includes('tu 20') && priceInMillion < 20) return false;
+                    return true;
+                });
+
+                let table = null;
+                let bhLabel = advisorCat;
+                if (advisorCat === 'Máy lạnh') table = ceData['Máy lạnh'];
+                else if (advisorCat === 'Tivi') table = ceData['Tivi'];
+                else if (advisorCat === 'Tủ lạnh') table = ceData['Tủ lạnh, tủ mát, tủ đông'];
+                else if (advisorCat === 'Máy giặt / Sấy') table = ceData['Máy giặt, Máy sấy, Máy rửa chén'];
+                else if (advisorCat === 'Máy lọc nước') table = ceData['Lọc nước âm tủ/trên bàn/Lọc nước dạng tủ đứng'];
+                else if (advisorCat === 'Điện thoại / Laptop') table = ictData['Điện thoại Android'];
+
+                const bhTier = table ? table.find(t => numPrice <= t.max) : null;
+                return { matchingPmhs, bhTier, bhLabel };
+            }, [advisorPrice, advisorCat, pmhData]);
+
             const exportToCSV = () => {
                 try {
-                    let csvContent = "Mã KH,Danh xưng,Tên KH,Số điện thoại,Địa chỉ,Tổng SP\n";
+                    let csvContent = "Mã KH,Danh xưng,Tên KH,Số điện thoại,Địa chỉ,Tổng SP,Đã gửi CSBH\n";
                     activeCustomers.forEach(c => {
                         const cOrders = activeOrders.filter(o => o.customerId === c.id);
-                        csvContent += [c.id, c.salutation || 'Anh', (c.name || '').replace(/,/g, "-"), c.phone || '', (c.address || '').replace(/,/g, "-"), cOrders.length].join(",") + "\n";
+                        csvContent += [c.id, c.salutation || 'Anh', (c.name || '').replace(/,/g, "-"), c.phone || '', (c.address || '').replace(/,/g, "-"), cOrders.length, c.csbhSent ? 'Đã gửi' : 'Chưa gửi'].join(",") + "\n";
                     });
                     const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
                     const link = document.createElement("a");
@@ -1640,7 +1822,7 @@ Cấu trúc:
             };
 
             const handleBackup = () => {
-                const backupData = { customers: crmCustomers, orders: crmOrders, notes: crmNotes, catalog: crmCatalog, contacts: crmContacts, pmhData, qrList, warrantyPolicies, exportDate: new Date().toISOString() };
+                const backupData = { customers: crmCustomers, orders: crmOrders, notes: crmNotes, catalog: crmCatalog, contacts: crmContacts, pmhData, qrList, qrImages, warrantyPolicies, exportDate: new Date().toISOString() };
                 const blob = new Blob([JSON.stringify(backupData)], { type: "application/json" });
                 const link = document.createElement("a");
                 link.href = URL.createObjectURL(blob);
@@ -1665,7 +1847,11 @@ Cấu trúc:
                             if (data.catalog) await saveCrmCatalog(data.catalog);
                             if (data.contacts) await saveCrmContacts(data.contacts);
                             if (data.pmhData) savePmhLocally(data.pmhData);
-                            if (data.qrList) saveQrLocally(data.qrList, null);
+                            if (data.qrList || data.qrImages) {
+                                if (data.qrList) setQrList(data.qrList);
+                                if (data.qrImages) setQrImages(data.qrImages);
+                                await saveQrLocally(data.qrList || null, data.qrImages || null);
+                            }
                             if (data.warrantyPolicies) savePoliciesLocally(data.warrantyPolicies);
                             showToast("Khôi phục dữ liệu thành công!");
                         } else { showToast("File không đúng cấu trúc!"); }
@@ -1736,6 +1922,54 @@ Cấu trúc:
                 );
             };
 
+            // MÀN HÌNH KHÓA PIN 4 SỐ
+            if (isAppLocked && appPin) {
+                return (
+                    <div className="w-full h-full bg-slate-950 text-white flex flex-col items-center justify-center p-6 select-none fade-in">
+                        <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=3" alt="Trợ lý ĐMX" className="w-16 h-16 rounded-2xl shadow-xl border-2 border-blue-500 mb-3" />
+                        <h2 className="text-lg font-black tracking-tight">TRỢ LÝ ĐMX PREMIUM</h2>
+                        <p className="text-xs text-slate-400 mt-1 mb-6">Nhập mã PIN 4 số để mở khóa dữ liệu khách hàng</p>
+
+                        <div className="flex gap-4 mb-8">
+                            {[0, 1, 2, 3].map(idx => (
+                                <div key={idx} className={`w-4 h-4 rounded-full border-2 transition-all ${pinEntry.length > idx ? 'bg-blue-500 border-blue-500 scale-110' : 'border-slate-600'}`}></div>
+                            ))}
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-4 max-w-[260px] w-full">
+                            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(num => (
+                                <button
+                                    key={num}
+                                    onClick={() => handlePinKeyPress(num)}
+                                    className="btn-native h-16 rounded-2xl bg-slate-900 border border-slate-800 text-2xl font-black text-white active:bg-blue-600"
+                                >
+                                    {num}
+                                </button>
+                            ))}
+                            <div className="h-16"></div>
+                            <button
+                                onClick={() => handlePinKeyPress('0')}
+                                className="btn-native h-16 rounded-2xl bg-slate-900 border border-slate-800 text-2xl font-black text-white active:bg-blue-600"
+                            >
+                                0
+                            </button>
+                            <button
+                                onClick={() => { triggerHaptic(); setPinEntry(prev => prev.slice(0, -1)); }}
+                                className="btn-native h-16 rounded-2xl bg-slate-900/60 border border-slate-800 text-lg font-bold text-slate-400 active:bg-slate-800"
+                            >
+                                <i className="fa-solid fa-delete-left"></i>
+                            </button>
+                        </div>
+
+                        {toast.show && (
+                            <div className="fixed bottom-10 left-1/2 -translate-x-1/2 bg-red-600 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl whitespace-nowrap">
+                                {toast.msg}
+                            </div>
+                        )}
+                    </div>
+                );
+            }
+
             return (
                 <div className={`w-full h-full flex flex-col relative ${darkMode ? 'dark-theme bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
                     <AiScanningOverlay />
@@ -1743,17 +1977,27 @@ Cấu trúc:
                     {/* THANH TRẠNG THÁI TRÊN CÙNG */}
                     <div className="bg-white/95 backdrop-blur-md px-4 pb-2.5 pt-safe flex items-center justify-between shrink-0 z-50 border-b border-slate-200/70">
                         <div className="flex items-center gap-2.5">
-                            <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=2" alt="Trợ lý ĐMX" className="w-9 h-9 rounded-xl object-cover shadow-xs border border-blue-200" />
+                            <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=3" alt="Trợ lý ĐMX" className="w-9 h-9 rounded-xl object-cover shadow-xs border border-blue-200" />
                             <div>
                                 <div className="text-[13px] font-black tracking-tight leading-none flex items-center gap-1.5">
                                     <span>TRỢ LÝ ĐMX</span>
-                                    <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
+                                    <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`} title={isOnline ? 'Trực tuyến' : 'Chế độ Offline 100%'}></span>
                                 </div>
                                 <div className="text-[9px] font-semibold text-slate-400 mt-0.5">{APP_VERSION}</div>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-1.5">
+                            {appPin && (
+                                <button
+                                    onClick={() => { triggerHaptic(); setPinEntry(''); setIsAppLocked(true); }}
+                                    className="btn-native w-8 h-8 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200"
+                                    title="Khóa màn hình ngay"
+                                >
+                                    <i className="fa-solid fa-lock text-xs"></i>
+                                </button>
+                            )}
+
                             {!isStandaloneApp && (
                                 <button
                                     onClick={handleInstallAppClick}
@@ -2087,7 +2331,6 @@ Cấu trúc:
                                                     ))}
                                                 </div>
 
-                                                {/* BẢNG 1A: CE BH 1 ĐỔI 1 */}
                                                 {(bhFullFilter === 'ALL' || bhFullFilter === 'CE') && (
                                                     <div className="bg-white rounded-2xl border border-yellow-300 shadow-2xs overflow-hidden">
                                                         <div className="bg-yellow-400 text-yellow-950 font-black text-xs px-3 py-2 uppercase">
@@ -2145,7 +2388,6 @@ Cấu trúc:
                                                     </div>
                                                 )}
 
-                                                {/* BẢNG 1B: CE BHMR CÁC HÃNG KHÁC (TRỪ LG) */}
                                                 {(bhFullFilter === 'ALL' || bhFullFilter === 'CE') && (
                                                     <div className="bg-white rounded-2xl border border-blue-200 shadow-2xs overflow-hidden">
                                                         <div className="bg-blue-600 text-white font-black text-xs px-3 py-2 uppercase">
@@ -2199,7 +2441,6 @@ Cấu trúc:
                                                     </div>
                                                 )}
 
-                                                {/* BẢNG 1C: BẢNG RIÊNG HÃNG LG */}
                                                 {(bhFullFilter === 'ALL' || bhFullFilter === 'LG') && (
                                                     <div className="bg-white rounded-2xl border-2 border-rose-500 shadow-sm overflow-hidden">
                                                         <div className="bg-rose-600 text-white font-black text-xs px-3 py-2 uppercase flex items-center justify-between">
@@ -2251,7 +2492,6 @@ Cấu trúc:
                                                     </div>
                                                 )}
 
-                                                {/* BẢNG 2A & 2B: VIỄN THÔNG ICT */}
                                                 {(bhFullFilter === 'ALL' || bhFullFilter === 'ICT') && (
                                                     <div className="bg-white rounded-2xl border border-indigo-200 shadow-2xs overflow-hidden">
                                                         <div className="bg-indigo-600 text-white font-black text-xs px-3 py-2 uppercase">
@@ -2300,7 +2540,7 @@ Cấu trúc:
                                         <div className="flex gap-2">
                                             <input type="text" placeholder="Tìm kiếm phiếu..." value={pmhSearch} onChange={e => setPmhSearch(e.target.value)} className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold outline-none" />
                                             <button onClick={() => setShowAddPmhModal(true)} className="btn-native p-2.5 bg-purple-50 text-purple-700 rounded-xl border border-purple-200 font-bold text-xs"><i className="fa-solid fa-plus"></i></button>
-                                            <button onClick={() => setShowImportPmh(true)} className="btn-native p-2.5 bg-purple-600 text-white rounded-xl font-bold text-xs flex items-center gap-1"><i className="fa-solid fa-wand-magic-sparkles"></i> AI JSON</button>
+                                            <button onClick={() => { setPmhOverwriteMode(true); setShowImportPmh(true); }} className="btn-native p-2.5 bg-purple-600 text-white rounded-xl font-bold text-xs flex items-center gap-1"><i className="fa-solid fa-wand-magic-sparkles"></i> AI JSON</button>
                                         </div>
 
                                         <div className="flex gap-1.5 overflow-x-auto scrollbar-hide py-1">
@@ -2360,7 +2600,7 @@ Cấu trúc:
                                     </div>
                                 )}
 
-                                {/* TAB: MÃ QR */}
+                                {/* TAB: MÃ QR (KÈM PHÓNG TO TOÀN MÀN HÌNH NỀN TRẮNG) */}
                                 {assistTab === 'qr' && (
                                     <div className="max-w-2xl mx-auto space-y-3 fade-in">
                                         <div className="flex gap-2 overflow-x-auto scrollbar-hide py-1 items-center">
@@ -2382,6 +2622,15 @@ Cấu trúc:
                                             return (
                                                 <div className="qr-bright-box bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs flex flex-col items-center relative">
                                                     <div className="absolute top-3 right-3 flex gap-1.5">
+                                                        {img && (
+                                                            <button
+                                                                onClick={() => { triggerHaptic(); setZoomedQrModal({ isOpen: true, img, name: cur.name, desc: cur.desc }); }}
+                                                                className="btn-native px-2.5 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-2xs"
+                                                                title="Phóng to toàn màn hình cho khách quét"
+                                                            >
+                                                                <i className="fa-solid fa-expand"></i> Phóng To
+                                                            </button>
+                                                        )}
                                                         <button onClick={() => { setNewQrInput({ name: cur.name, desc: cur.desc, id: cur.id }); setShowAddQr(true); }} className="btn-native p-2 bg-slate-100 text-slate-600 rounded-xl text-xs"><i className="fa-solid fa-pen"></i></button>
                                                         <button onClick={() => {
                                                             requestConfirm(`Xóa tab mã QR "${cur.name}"?`, () => {
@@ -2397,22 +2646,35 @@ Cấu trúc:
 
                                                     {img ? (
                                                         <div className="flex flex-col items-center">
-                                                            <img src={img} alt={cur.name} className="w-60 h-60 object-contain rounded-2xl border border-slate-200 mb-2 mt-4 bg-white p-2" />
-                                                            <label className="btn-native mb-3 px-3.5 py-2 bg-slate-100 text-slate-700 rounded-xl text-[11px] font-bold cursor-pointer">
-                                                                <i className="fa-solid fa-image mr-1"></i> Đổi ảnh QR
-                                                                <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
-                                                                    const file = e.target.files[0];
-                                                                    if (!file) return;
-                                                                    const compressed = await compressImageToBase64(file);
-                                                                    const updated = { ...qrImages, [cur.id]: compressed };
-                                                                    setQrImages(updated);
-                                                                    saveQrLocally(null, updated);
-                                                                    showToast("Đã lưu ảnh QR!");
-                                                                }} />
-                                                            </label>
+                                                            <img
+                                                                src={img}
+                                                                alt={cur.name}
+                                                                onClick={() => { triggerHaptic(); setZoomedQrModal({ isOpen: true, img, name: cur.name, desc: cur.desc }); }}
+                                                                className="w-60 h-60 object-contain rounded-2xl border border-slate-200 mb-2 mt-6 bg-white p-2 cursor-zoom-in"
+                                                            />
+                                                            <div className="flex gap-2 mb-3">
+                                                                <button
+                                                                    onClick={() => { triggerHaptic(); setZoomedQrModal({ isOpen: true, img, name: cur.name, desc: cur.desc }); }}
+                                                                    className="btn-native px-3.5 py-2 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-[11px] font-bold"
+                                                                >
+                                                                    <i className="fa-solid fa-expand mr-1"></i> Phóng to cho khách quét
+                                                                </button>
+                                                                <label className="btn-native px-3.5 py-2 bg-slate-100 text-slate-700 rounded-xl text-[11px] font-bold cursor-pointer">
+                                                                    <i className="fa-solid fa-image mr-1"></i> Đổi ảnh
+                                                                    <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                                                                        const file = e.target.files[0];
+                                                                        if (!file) return;
+                                                                        const compressed = await compressImageToBase64(file);
+                                                                        const updated = { ...qrImages, [cur.id]: compressed };
+                                                                        setQrImages(updated);
+                                                                        await saveQrLocally(null, updated);
+                                                                        showToast("Đã lưu ảnh QR!");
+                                                                    }} />
+                                                                </label>
+                                                            </div>
                                                         </div>
                                                     ) : (
-                                                        <label className="w-60 h-60 border-2 border-dashed border-slate-300 rounded-2xl flex flex-col items-center justify-center cursor-pointer mb-3 mt-4 active:bg-slate-50">
+                                                        <label className="w-60 h-60 border-2 border-dashed border-slate-300 rounded-2xl flex flex-col items-center justify-center cursor-pointer mb-3 mt-6 active:bg-slate-50">
                                                             <i className="fa-solid fa-qrcode text-4xl text-slate-300 mb-2"></i>
                                                             <span className="text-xs font-bold text-slate-500">Bấm để tải ảnh mã QR</span>
                                                             <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
@@ -2421,7 +2683,7 @@ Cấu trúc:
                                                                 const compressed = await compressImageToBase64(file);
                                                                 const updated = { ...qrImages, [cur.id]: compressed };
                                                                 setQrImages(updated);
-                                                                saveQrLocally(null, updated);
+                                                                await saveQrLocally(null, updated);
                                                                 showToast("Đã lưu ảnh QR!");
                                                             }} />
                                                         </label>
@@ -2497,22 +2759,36 @@ Cấu trúc:
                                         ) : (
                                             <>
                                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                                    <div onClick={() => setActiveScreen('profiles')} className="btn-native bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs cursor-pointer">
+                                                    <div onClick={() => { setProfileFilter('ALL'); setActiveScreen('profiles'); }} className="btn-native bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs cursor-pointer">
                                                         <span className="text-[10px] font-black uppercase text-slate-400">Tổng khách</span>
                                                         <div className="text-2xl font-black text-blue-900 mt-0.5">{activeCustomers.length}</div>
                                                     </div>
-                                                    <div onClick={() => setActiveScreen('profiles')} className="btn-native bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs cursor-pointer">
-                                                        <span className="text-[10px] font-black uppercase text-slate-400">Sản phẩm</span>
-                                                        <div className="text-2xl font-black text-indigo-900 mt-0.5">{activeOrders.length}</div>
+                                                    <div onClick={() => { setProfileFilter('UNSENT_CSBH'); setActiveScreen('profiles'); }} className="btn-native bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs cursor-pointer">
+                                                        <span className="text-[10px] font-black uppercase text-slate-400">Chưa gửi CSBH</span>
+                                                        <div className="text-2xl font-black text-amber-600 mt-0.5">{unsentCsbhCount}</div>
                                                     </div>
                                                     <div onClick={() => setActiveScreen('care')} className="btn-native bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs cursor-pointer">
                                                         <span className="text-[10px] font-black uppercase text-slate-400">Việc hôm nay</span>
                                                         <div className="text-2xl font-black text-red-600 mt-0.5">{todayTasks.length}</div>
                                                     </div>
-                                                    <div onClick={() => setActiveScreen('trash')} className="btn-native bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs cursor-pointer">
-                                                        <span className="text-[10px] font-black uppercase text-slate-400">Thùng rác</span>
-                                                        <div className="text-2xl font-black text-slate-500 mt-0.5">{deletedCustomers.length}</div>
+                                                    <div onClick={() => setActiveScreen('profiles')} className="btn-native bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs cursor-pointer">
+                                                        <span className="text-[10px] font-black uppercase text-slate-400">Tổng sản phẩm</span>
+                                                        <div className="text-2xl font-black text-indigo-900 mt-0.5">{activeOrders.length}</div>
                                                     </div>
+                                                </div>
+
+                                                {/* NÚT TƯ VẤN NHANH (GỢI Ý PMH & GÓI BH) */}
+                                                <div onClick={() => { triggerHaptic(); setShowAdvisorModal(true); }} className="btn-native bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white p-4 rounded-3xl shadow-sm flex items-center justify-between cursor-pointer">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-xl shrink-0">
+                                                            <i className="fa-solid fa-bolt"></i>
+                                                        </div>
+                                                        <div>
+                                                            <h4 className="font-black text-sm uppercase tracking-tight">Tư Vấn Nhanh (PMH, Trả Góp & BH)</h4>
+                                                            <p className="text-[11px] text-white/90 mt-0.5">Nhập giá máy &rarr; tự lọc PMH + trừ kho + tính góp & BH</p>
+                                                        </div>
+                                                    </div>
+                                                    <i className="fa-solid fa-chevron-right text-white/80"></i>
                                                 </div>
 
                                                 {upcomingAlerts.length > 0 && (
@@ -2564,8 +2840,8 @@ Cấu trúc:
                                                                 <i className="fa-solid fa-table text-base"></i>
                                                             </div>
                                                             <div>
-                                                                <h4 className="font-black text-xs uppercase tracking-wider">Google Sheet & GitHub OTA</h4>
-                                                                <p className="text-[10px] text-slate-400 mt-0.5">Đồng bộ: {lastSyncTime}</p>
+                                                                <h4 className="font-black text-xs uppercase tracking-wider">Google Sheet & Bảo Mật PIN</h4>
+                                                                <p className="text-[10px] text-slate-400 mt-0.5">Đồng bộ: {lastSyncTime} {appPin ? '• Đã bật khóa PIN' : ''}</p>
                                                             </div>
                                                         </div>
                                                         <button onClick={() => { setTempGasUrl(gasUrl); setTempGithubUrl(githubUrl); setTempGeminiKey(geminiApiKey); setShowCloudModal(true); }} className="btn-native px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-xl text-[11px] font-bold">
@@ -2590,10 +2866,10 @@ Cấu trúc:
                                                 {!isStandaloneApp && (
                                                     <div className="bg-indigo-50 border border-indigo-200 p-3.5 rounded-3xl flex items-center justify-between gap-3">
                                                         <div className="flex items-center gap-2.5">
-                                                            <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=2" alt="Icon" className="w-10 h-10 rounded-xl object-cover shrink-0 border border-indigo-200" />
+                                                            <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=3" alt="Icon" className="w-10 h-10 rounded-xl object-cover shrink-0 border border-indigo-200" />
                                                             <div>
                                                                 <h4 className="font-black text-indigo-950 text-xs">Cài App Lên Màn Hình Chính</h4>
-                                                                <p className="text-[10px] text-indigo-700 mt-0.5">Ẩn thanh địa chỉ trình duyệt, chạy như app gốc trên S24 Ultra.</p>
+                                                                <p className="text-[10px] text-indigo-700 mt-0.5">Chạy Offline 100%, ẩn thanh địa chỉ trình duyệt.</p>
                                                             </div>
                                                         </div>
                                                         <button onClick={handleInstallAppClick} className="btn-native shrink-0 px-3 py-2 bg-indigo-600 text-white font-bold rounded-xl text-[11px] shadow-2xs">
@@ -2666,12 +2942,13 @@ Cấu trúc:
                                         <div className="flex gap-1.5 overflow-x-auto scrollbar-hide py-0.5">
                                             {[
                                                 { id: 'ALL', label: 'Tất cả' },
+                                                { id: 'UNSENT_CSBH', label: `Chưa gửi CSBH (${unsentCsbhCount})` },
                                                 { id: 'EXP_SOON', label: 'Sắp hết BH (30d)' },
                                                 { id: 'DOB', label: 'Sinh nhật tháng này' },
                                                 { id: 'VOUCHER', label: 'Có Voucher' },
                                                 { id: 'VIP', label: 'Khách VIP (≥2 SP)' }
                                             ].map(f => (
-                                                <button key={f.id} onClick={() => { triggerHaptic(); setProfileFilter(f.id); setVisibleProfileCount(20); }} className={`btn-native shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold border ${profileFilter === f.id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200'}`}>
+                                                <button key={f.id} onClick={() => { triggerHaptic(); setProfileFilter(f.id); setVisibleProfileCount(20); }} className={`btn-native shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold border ${profileFilter === f.id ? (f.id === 'UNSENT_CSBH' ? 'bg-amber-600 text-white border-amber-600' : 'bg-blue-600 text-white border-blue-600') : 'bg-white text-slate-600 border-slate-200'}`}>
                                                     {f.label}
                                                 </button>
                                             ))}
@@ -2687,9 +2964,30 @@ Cấu trúc:
                                                     <div key={c.id} className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs p-4 relative">
                                                         <div className="flex justify-between items-start mb-2 pr-20">
                                                             <div>
-                                                                <h4 className="font-bold text-base text-blue-900">{c.salutation || 'Anh'} {c.name}</h4>
-                                                                <div className="text-xs text-blue-700 font-bold flex items-center gap-1 mt-0.5"><i className="fa-solid fa-phone"></i> {c.phone}</div>
-                                                                <div className="text-[11px] text-slate-500 mt-0.5"><i className="fa-solid fa-location-dot"></i> {c.address}</div>
+                                                                <div className="flex items-center gap-1.5 flex-wrap">
+                                                                    <h4 className="font-bold text-base text-blue-900">{c.salutation || 'Anh'} {c.name}</h4>
+                                                                    {cOrders.length >= 2 && (
+                                                                        <span className="text-[9px] font-black bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">
+                                                                            <i className="fa-solid fa-crown text-[8px] mr-0.5 text-amber-500"></i> VIP ({cOrders.length} SP)
+                                                                        </span>
+                                                                    )}
+                                                                    {c.csbhSent ? (
+                                                                        <span className="text-[9px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">✓ Đã gửi CSBH</span>
+                                                                    ) : (
+                                                                        <span className="text-[9px] font-black bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full">Chưa gửi CSBH</span>
+                                                                    )}
+                                                                </div>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => { copyText(cleanPhone); showToast(`Đã copy SĐT: ${cleanPhone}`); }}
+                                                                    className="btn-native text-xs text-blue-700 font-bold flex items-center gap-1.5 mt-1 bg-blue-50/70 px-2 py-0.5 rounded-lg border border-blue-100"
+                                                                    title="Bấm để copy SĐT"
+                                                                >
+                                                                    <i className="fa-solid fa-phone text-[10px]"></i>
+                                                                    <span>{c.phone}</span>
+                                                                    <i className="fa-regular fa-copy text-[10px] opacity-60"></i>
+                                                                </button>
+                                                                <div className="text-[11px] text-slate-500 mt-1"><i className="fa-solid fa-location-dot"></i> {c.address}</div>
                                                                 {c.privateNote && <div className="mt-1.5 text-[11px] bg-yellow-50 text-yellow-800 p-2 rounded-xl border border-yellow-200">Ghi chú: {c.privateNote}</div>}
                                                             </div>
                                                         </div>
@@ -2701,7 +2999,8 @@ Cấu trúc:
                                                             <button onClick={() => {
                                                                 const msg = buildMergedWarrantyMessage(c, cOrders);
                                                                 copyText(msg);
-                                                                showToast("Đã copy tin nhắn gộp (kèm CSBH) & mở Zalo!");
+                                                                markCustomerCsbhSent(c.id);
+                                                                showToast("Đã copy CSBH, đánh dấu Đã gửi & mở Zalo!");
                                                                 window.open(`https://zalo.me/${cleanPhone}`, '_blank');
                                                             }} className="btn-native flex-1 py-2 bg-blue-600 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 shadow-2xs">
                                                                 <i className="fa-solid fa-paper-plane"></i> Zalo 1 Chạm
@@ -2709,7 +3008,8 @@ Cấu trúc:
                                                             <button onClick={() => {
                                                                 const msg = buildMergedWarrantyMessage(c, cOrders);
                                                                 copyText(msg);
-                                                                showToast("Đã copy tin nhắn gộp (kèm CSBH)!");
+                                                                markCustomerCsbhSent(c.id);
+                                                                showToast("Đã copy tin nhắn & đánh dấu Đã gửi CSBH!");
                                                             }} className="btn-native px-3 py-2 bg-slate-100 text-slate-700 rounded-xl text-[11px] font-bold">
                                                                 <i className="fa-regular fa-copy"></i> Copy BH
                                                             </button>
@@ -2886,14 +3186,15 @@ Cấu trúc:
                                                         <div className="flex justify-between items-center flex-wrap gap-1">
                                                             <span className="font-bold text-blue-900">{t.customerName} - {t.phone}</span>
                                                             <div className="flex gap-1">
+                                                                {t.upsellBadge && <span className="text-[10px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold">{t.upsellBadge}</span>}
                                                                 {t.productCount > 1 && <span className="text-[10px] bg-indigo-600 text-white px-2 py-0.5 rounded-full font-bold">Gộp {t.productCount} SP</span>}
                                                                 <span className="text-[10px] bg-blue-200 text-blue-800 px-2 py-0.5 rounded-full font-bold">{t.title}</span>
                                                             </div>
                                                         </div>
                                                         <p className="text-slate-600 whitespace-pre-wrap">{t.script}</p>
                                                         <div className="flex gap-2 pt-1">
-                                                            <button onClick={() => { copyText(t.script); showToast("Đã copy tin nhắn gộp!"); }} className="btn-native px-3 py-1.5 bg-white text-blue-700 rounded-lg font-bold border border-blue-200 shadow-2xs text-[10px]">Copy Tin Nhắn</button>
-                                                            <a href={`https://zalo.me/${(t.phone || '').replace(/\D/g, '')}`} target="_blank" className="btn-native px-3 py-1.5 bg-blue-600 text-white rounded-lg font-bold text-[10px]">Mở Zalo</a>
+                                                            <button onClick={() => { copyText(t.script); if (t.type === 'day_1') markCustomerCsbhSent(t.customer.id); showToast("Đã copy tin nhắn!"); }} className="btn-native px-3 py-1.5 bg-white text-blue-700 rounded-lg font-bold border border-blue-200 shadow-2xs text-[10px]">Copy Tin Nhắn</button>
+                                                            <a href={`https://zalo.me/${(t.phone || '').replace(/\D/g, '')}`} target="_blank" onClick={() => { if (t.type === 'day_1') markCustomerCsbhSent(t.customer.id); }} className="btn-native px-3 py-1.5 bg-blue-600 text-white rounded-lg font-bold text-[10px]">Mở Zalo</a>
                                                         </div>
                                                     </div>
                                                 ))}
@@ -3111,7 +3412,7 @@ Cấu trúc:
                                     </div>
                                 )}
 
-                                {/* SUB-TAB: VIỆC HÔM NAY */}
+                                {/* SUB-TAB: VIỆC HÔM NAY (TỰ ĐỘNG ĐẨY VIỆC XONG XUỐNG CUỐI + UP-SELL) */}
                                 {activeScreen === 'care' && (
                                     <div className="max-w-2xl mx-auto space-y-3 fade-in">
                                         <div className="flex items-center justify-between gap-2 mb-2">
@@ -3141,16 +3442,21 @@ Cấu trúc:
                                                     const isDone = completedTasksToday.includes(task.id);
                                                     const cleanPhone = (task.phone || '').replace(/\D/g, '');
                                                     return (
-                                                        <div key={task.id} className={`bg-white rounded-3xl p-4 border transition-all ${isDone ? 'border-emerald-200 opacity-60' : 'border-slate-200/80 shadow-2xs'} space-y-2.5`}>
+                                                        <div key={task.id} className={`bg-white rounded-3xl p-4 border transition-all ${isDone ? 'border-emerald-200 opacity-55' : 'border-slate-200/80 shadow-2xs'} space-y-2.5`}>
                                                             <div className="flex justify-between items-start gap-2">
                                                                 <div className="flex items-start gap-2.5">
-                                                                    <button onClick={() => toggleTaskCompleted(task.id)} className={`mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 text-transparent'}`}>
+                                                                    <button onClick={() => toggleTaskCompleted(task.id, task.customer.id, task.type)} className={`mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 text-transparent'}`}>
                                                                         <i className="fa-solid fa-check text-xs"></i>
                                                                     </button>
                                                                     <div>
                                                                         <h4 className={`font-bold text-slate-800 text-sm ${isDone ? 'line-through' : ''}`}>{task.customerName} - {task.phone}</h4>
                                                                         <div className="flex flex-wrap gap-1 mt-1">
                                                                             <span className="text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">{task.title}</span>
+                                                                            {task.upsellBadge && (
+                                                                                <span className="text-[10px] font-black bg-amber-500 text-white px-2 py-0.5 rounded-full shadow-2xs">
+                                                                                    {task.upsellBadge}
+                                                                                </span>
+                                                                            )}
                                                                             {task.productCount > 1 && (
                                                                                 <span className="text-[10px] font-bold bg-indigo-600 text-white px-2 py-0.5 rounded-full">
                                                                                     Gộp {task.productCount} sản phẩm
@@ -3161,13 +3467,18 @@ Cấu trúc:
                                                                 </div>
                                                                 <button onClick={() => {
                                                                     copyText(task.script);
+                                                                    if (!isDone) toggleTaskCompleted(task.id, task.customer.id, task.type);
                                                                     showToast("Đã copy tin nhắn & mở Zalo!");
                                                                     window.open(`https://zalo.me/${cleanPhone}`, '_blank');
                                                                 }} className="btn-native shrink-0 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold px-3.5 shadow-2xs">Zalo</button>
                                                             </div>
                                                             <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-700 whitespace-pre-wrap relative pr-14">
                                                                 {task.script}
-                                                                <button onClick={() => { copyText(task.script); showToast("Đã copy tin nhắn gộp!"); }} className="btn-native absolute top-2 right-2 px-2.5 py-1.5 bg-white text-slate-600 rounded-lg shadow-2xs text-[10px] font-bold border border-slate-200">Copy</button>
+                                                                <button onClick={() => {
+                                                                    copyText(task.script);
+                                                                    if (!isDone) toggleTaskCompleted(task.id, task.customer.id, task.type);
+                                                                    showToast("Đã copy tin nhắn!");
+                                                                }} className="btn-native absolute top-2 right-2 px-2.5 py-1.5 bg-white text-slate-600 rounded-lg shadow-2xs text-[10px] font-bold border border-slate-200">Copy</button>
                                                             </div>
                                                         </div>
                                                     );
@@ -3201,7 +3512,7 @@ Cấu trúc:
                                                 const cleanP = customerForm.phone.replace(/\s+/g, '');
                                                 const exist = curCus.find(c => c.phone && c.phone.replace(/\s+/g, '') === cleanP && !c.deletedAt);
                                                 if (exist) { setDuplicateWarning(exist); return; }
-                                                curCus.unshift({ ...customerForm, id: 'CUS_' + Date.now(), hasInvoice: needsInvoice, createdAt: Date.now() });
+                                                curCus.unshift({ ...customerForm, id: 'CUS_' + Date.now(), hasInvoice: needsInvoice, csbhSent: false, createdAt: Date.now() });
                                             }
                                             await saveCrmCustomers(curCus);
                                             setCrmTab('profiles');
@@ -3292,9 +3603,17 @@ Cấu trúc:
                                                 let exist = curCus.find(c => c.phone?.replace(/\s+/g, '') === cleanP && !c.deletedAt);
                                                 if (exist) {
                                                     targetCusId = exist.id;
+                                                    exist.csbhSent = false;
+                                                    await saveCrmCustomers(curCus);
                                                 } else {
                                                     targetCusId = 'CUS_' + Date.now();
-                                                    curCus.push({ ...newOrderCustomer, id: targetCusId, createdAt: Date.now() });
+                                                    curCus.push({ ...newOrderCustomer, id: targetCusId, csbhSent: false, createdAt: Date.now() });
+                                                    await saveCrmCustomers(curCus);
+                                                }
+                                            } else {
+                                                const idx = curCus.findIndex(c => c.id === targetCusId);
+                                                if (idx > -1) {
+                                                    curCus[idx].csbhSent = false;
                                                     await saveCrmCustomers(curCus);
                                                 }
                                             }
@@ -3498,6 +3817,9 @@ Cấu trúc:
                     {isFabOpen && (
                         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[70] fade-in" onClick={() => setIsFabOpen(false)}>
                             <div className="absolute bottom-24 left-1/2 -translate-x-1/2 w-[90%] max-w-sm bg-white rounded-3xl p-3.5 shadow-2xl flex flex-col gap-2 bottom-sheet" onClick={e => e.stopPropagation()}>
+                                <button onClick={() => { triggerHaptic(); setShowAdvisorModal(true); setIsFabOpen(false); }} className="btn-native flex items-center gap-3 p-3 rounded-2xl active:bg-slate-100 text-sm font-bold text-slate-700 bg-amber-50">
+                                    <div className="w-10 h-10 bg-amber-500 text-white rounded-full flex items-center justify-center text-lg"><i className="fa-solid fa-bolt"></i></div> Tư Vấn Nhanh (PMH, Trả Góp & BH)
+                                </button>
                                 <button onClick={() => { triggerHaptic(); setShowJsonModal(true); setIsFabOpen(false); }} className="btn-native flex items-center gap-3 p-3 rounded-2xl active:bg-slate-100 text-sm font-bold text-slate-700 bg-emerald-50/70">
                                     <div className="w-10 h-10 bg-emerald-600 text-white rounded-full flex items-center justify-center text-lg"><i className="fa-solid fa-wand-magic-sparkles"></i></div> Quét Ảnh Hóa Đơn / JSON AI
                                 </button>
@@ -3533,6 +3855,201 @@ Cấu trúc:
                         </button>
                     </div>
 
+                    {/* MODAL TƯ VẤN NHANH: GỢI Ý PMH (CÓ NÚT TRỪ KHO -1) + TRẢ GÓP & GÓI BH */}
+                    {showAdvisorModal && (
+                        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[135] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in">
+                            <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-lg max-h-[90vh] flex flex-col bottom-sheet">
+                                <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden shrink-0"></div>
+                                <div className="flex justify-between items-center mb-3 shrink-0">
+                                    <h3 className="font-black text-base text-slate-900 flex items-center gap-2">
+                                        <i className="fa-solid fa-bolt text-amber-500"></i> Tư Vấn Nhanh (PMH, Trả Góp & BH)
+                                    </h3>
+                                    <button onClick={() => setShowAdvisorModal(false)} className="btn-native p-2 text-slate-400 bg-slate-100 rounded-full"><i className="fa-solid fa-xmark"></i></button>
+                                </div>
+
+                                <div className="space-y-3 shrink-0">
+                                    <div>
+                                        <label className="text-[10px] font-black uppercase text-slate-400 block mb-1">1. Chọn Ngành Hàng Sản Phẩm</label>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {['Máy lạnh', 'Tivi', 'Tủ lạnh', 'Máy giặt / Sấy', 'Máy lọc nước', 'Điện thoại / Laptop', 'Gia dụng'].map(cat => (
+                                                <button
+                                                    key={cat}
+                                                    onClick={() => { triggerHaptic(); setAdvisorCat(cat); }}
+                                                    className={`btn-native px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${advisorCat === cat ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 text-slate-600 border-slate-200'}`}
+                                                >
+                                                    {cat}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="text-[10px] font-black uppercase text-slate-400 block mb-1">2. Nhập Giá Bán Sản Phẩm (VNĐ)</label>
+                                        <input
+                                            type="text"
+                                            inputMode="numeric"
+                                            value={advisorPrice ? formatCurrency(advisorPrice) : ''}
+                                            onChange={e => setAdvisorPrice(e.target.value.replace(/\D/g, ''))}
+                                            placeholder="VD: 12.500.000"
+                                            className="w-full text-xl font-black text-slate-900 bg-slate-50 border-2 border-amber-300 rounded-2xl px-4 py-2.5 outline-none focus:border-amber-500"
+                                        />
+                                        <div className="flex gap-1.5 overflow-x-auto mt-1.5 scrollbar-hide">
+                                            {[4000000, 7000000, 10000000, 12000000, 15000000, 20000000, 25000000].map(p => (
+                                                <button key={p} onClick={() => setAdvisorPrice(p.toString())} className="btn-native shrink-0 px-2.5 py-1 bg-slate-100 rounded-lg text-[11px] font-bold text-slate-700">{p / 1000000} Tr</button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="overflow-y-auto flex-1 space-y-3 mt-3 pr-1">
+                                    {!parseCurrency(advisorPrice) ? (
+                                        <div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed">
+                                            Nhập giá sản phẩm để hệ thống tự lọc PMH đang có trong kho, tính tiền trả góp và báo phí Bảo hành ĐMX!
+                                        </div>
+                                    ) : (
+                                        <>
+                                            {/* PMH KHẢ DỤNG KÈM NÚT CHỐT TRỪ KHO (-1) */}
+                                            <div className="p-3 bg-purple-50/70 border border-purple-200 rounded-2xl space-y-2">
+                                                <div className="text-[10px] font-black uppercase text-purple-800 flex items-center justify-between">
+                                                    <span><i className="fa-solid fa-ticket mr-1"></i> PMH Khả Dụng Trong Kho ({advisorResults.matchingPmhs.length})</span>
+                                                </div>
+                                                {advisorResults.matchingPmhs.length === 0 ? (
+                                                    <div className="text-[11px] text-slate-500 italic">Không có PMH nào khớp trực tiếp mức giá này trong kho.</div>
+                                                ) : (
+                                                    <div className="space-y-1.5">
+                                                        {advisorResults.matchingPmhs.map((p, idx) => {
+                                                            const pmhValNum = parseCurrency(p.value);
+                                                            const finalPrice = Math.max(0, parseCurrency(advisorPrice) - pmhValNum);
+                                                            const currentQty = p.qty !== undefined ? p.qty : 1;
+                                                            return (
+                                                                <div key={idx} className="p-2.5 bg-white rounded-xl border border-purple-100 flex items-center justify-between gap-2 text-xs">
+                                                                    <div className="flex-1">
+                                                                        <div className="font-black text-red-600">Giảm {p.value} <span className="text-[10px] font-bold text-slate-400">(Còn {currentQty} phiếu)</span></div>
+                                                                        <div className="text-[10px] text-slate-600 leading-tight mt-0.5">{p.condition}</div>
+                                                                    </div>
+                                                                    <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                                                                        {pmhValNum > 0 && (
+                                                                            <div>
+                                                                                <div className="text-[8px] text-slate-400 uppercase font-bold">Giá sau trừ</div>
+                                                                                <div className="font-black text-emerald-700">{formatCurrency(finalPrice)}đ</div>
+                                                                            </div>
+                                                                        )}
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                const cur = { ...pmhData };
+                                                                                if (cur[p.group] && cur[p.group][p.idx]) {
+                                                                                    cur[p.group][p.idx].qty = Math.max(0, currentQty - 1);
+                                                                                    savePmhLocally(cur);
+                                                                                    triggerHaptic();
+                                                                                    showToast(`Đã dùng 1 phiếu ${p.value} (còn ${Math.max(0, currentQty - 1)})!`);
+                                                                                }
+                                                                            }}
+                                                                            className="btn-native px-2 py-1 bg-purple-600 text-white rounded-lg text-[10px] font-bold shadow-2xs"
+                                                                        >
+                                                                            Dùng phiếu (-1)
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* BẢNG TÍNH TRẢ GÓP 0% NHANH (0Đ & TRẢ TRƯỚC 30%) */}
+                                            <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-2">
+                                                <div className="text-[10px] font-black uppercase text-emerald-800">
+                                                    <i className="fa-solid fa-calculator mr-1"></i> Ước Tính Trả Chậm 0% (Giá Gốc {formatCurrency(parseCurrency(advisorPrice))}đ)
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                                                    {[6, 9, 12].map(months => {
+                                                        const base = parseCurrency(advisorPrice);
+                                                        const zeroDownMonthly = Math.round(base / months / 1000) * 1000;
+                                                        const down30 = Math.round(base * 0.3 / 1000) * 1000;
+                                                        const monthly30 = Math.round((base - down30) / months / 1000) * 1000;
+                                                        return (
+                                                            <div key={months} className="bg-white p-2 rounded-xl border border-emerald-100">
+                                                                <div className="font-black text-emerald-900 border-b border-slate-100 pb-1 mb-1">Góp {months} Tháng</div>
+                                                                <div className="text-[9px] text-slate-400">Trả trước 0đ:</div>
+                                                                <div className="font-black text-emerald-700">{formatCurrency(zeroDownMonthly)}đ</div>
+                                                                <div className="text-[9px] text-slate-400 mt-1">Trả trước 30%:</div>
+                                                                <div className="font-bold text-slate-700">{formatCurrency(monthly30)}đ/th</div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+
+                                            {/* GÓI BẢO HÀNH ĐMX */}
+                                            <div className="p-3 bg-yellow-50/80 border border-yellow-200 rounded-2xl space-y-2">
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-[10px] font-black uppercase text-yellow-900"><i className="fa-solid fa-shield-halved mr-1"></i> Gói Bảo Hành ĐMX ({advisorResults.bhLabel})</span>
+                                                    {advisorResults.bhTier && (
+                                                        <button
+                                                            onClick={() => {
+                                                                const t = advisorResults.bhTier;
+                                                                const lines = [];
+                                                                if (t.d1) lines.push(`• Gói 1 Đổi 1: ${formatCurrency(t.d1 * 1000)}đ`);
+                                                                if (t.mr1) lines.push(`• BH Mở Rộng 1 năm: ${formatCurrency(t.mr1 * 1000)}đ`);
+                                                                if (t.mr2) lines.push(`• BH Mở Rộng 2 năm: ${formatCurrency(t.mr2 * 1000)}đ`);
+                                                                if (t.mr3) lines.push(`• BH Mở Rộng 3 năm: ${formatCurrency(t.mr3 * 1000)}đ`);
+                                                                if (t.rv12) lines.push(`• BH Rơi Vỡ 12 tháng: ${formatCurrency(t.rv12 * 1000)}đ`);
+                                                                const msg = `Dạ em gửi Anh/Chị mức phí gói Bảo Hành Đặc Quyền tại ĐMX cho sản phẩm ${advisorCat} (giá ${formatCurrency(parseCurrency(advisorPrice))}đ):\n${lines.join('\n')}\nAnh/Chị đăng ký kèm máy để được bảo vệ toàn diện nhé ạ!`;
+                                                                copyText(msg);
+                                                                showToast("Đã copy báo giá Bảo hành!");
+                                                            }}
+                                                            className="btn-native px-2 py-1 bg-white text-yellow-900 rounded-lg text-[10px] font-bold border border-yellow-300"
+                                                        >
+                                                            Copy BH
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                {!advisorResults.bhTier ? (
+                                                    <div className="text-[11px] text-slate-500 italic">Ngành hàng này không áp dụng bảng phí BH mở rộng.</div>
+                                                ) : (
+                                                    <div className="grid grid-cols-2 gap-2">
+                                                        {advisorResults.bhTier.d1 && <div className="bg-white p-2.5 rounded-xl border border-yellow-200"><div className="text-[9px] font-black text-yellow-800 uppercase">1 Đổi 1</div><div className="text-base font-black text-yellow-600">{advisorResults.bhTier.d1}K</div></div>}
+                                                        {advisorResults.bhTier.mr1 && <div className="bg-white p-2.5 rounded-xl border border-blue-200"><div className="text-[9px] font-black text-blue-800 uppercase">BHMR 1 Năm</div><div className="text-base font-black text-blue-600">{advisorResults.bhTier.mr1}K</div></div>}
+                                                        {advisorResults.bhTier.mr2 && <div className="bg-white p-2.5 rounded-xl border border-blue-200"><div className="text-[9px] font-black text-blue-800 uppercase">BHMR 2 Năm</div><div className="text-base font-black text-blue-600">{advisorResults.bhTier.mr2}K</div></div>}
+                                                        {advisorResults.bhTier.mr3 && <div className="bg-white p-2.5 rounded-xl border border-blue-200"><div className="text-[9px] font-black text-blue-800 uppercase">BHMR 3 Năm</div><div className="text-base font-black text-blue-600">{advisorResults.bhTier.mr3}K</div></div>}
+                                                        {advisorResults.bhTier.rv12 && <div className="bg-white p-2.5 rounded-xl border border-red-200"><div className="text-[9px] font-black text-red-800 uppercase">Rơi Vỡ 12T</div><div className="text-base font-black text-red-600">{advisorResults.bhTier.rv12}K</div></div>}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* MODAL PHÓNG TO MÃ QR TOÀN MÀN HÌNH (NỀN TRẮNG SÁNG) */}
+                    {zoomedQrModal.isOpen && (
+                        <div className="fixed inset-0 bg-white text-slate-900 z-[220] flex flex-col items-center justify-between p-6 pt-safe pb-safe fade-in">
+                            <div className="w-full flex items-center justify-between">
+                                <span className="text-xs font-black uppercase text-blue-600 tracking-wider">Quét Mã QR ĐMX</span>
+                                <button onClick={() => setZoomedQrModal({ isOpen: false, img: '', name: '', desc: '' })} className="btn-native w-10 h-10 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-lg">
+                                    <i className="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+
+                            <div className="flex flex-col items-center text-center max-w-sm w-full my-auto">
+                                <h3 className="text-lg font-black text-slate-900 mb-3">{zoomedQrModal.name}</h3>
+                                <div className="p-4 bg-white rounded-3xl border-2 border-slate-200 shadow-lg mb-4">
+                                    <img src={zoomedQrModal.img} alt={zoomedQrModal.name} className="w-72 h-72 sm:w-80 sm:h-80 object-contain" />
+                                </div>
+                                <p className="text-xs font-bold text-slate-600 whitespace-pre-wrap leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-200 w-full">
+                                    {zoomedQrModal.desc}
+                                </p>
+                            </div>
+
+                            <button onClick={() => setZoomedQrModal({ isOpen: false, img: '', name: '', desc: '' })} className="btn-native w-full max-w-sm py-3.5 bg-slate-900 text-white rounded-2xl font-bold text-xs">
+                                Đóng Màn Hình Quét
+                            </button>
+                        </div>
+                    )}
+
                     {/* MODAL CHỈNH SỬA MẪU CHÍNH SÁCH BẢO HÀNH (CSKH) */}
                     {showPolicyModal && (
                         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in">
@@ -3567,25 +4084,26 @@ Cấu trúc:
                         </div>
                     )}
 
-                    {/* MODAL CẤU HÌNH CLOUD, AI KEY & GITHUB */}
+                    {/* MODAL CẤU HÌNH CLOUD, AI KEY, BẢO MẬT PIN & GITHUB */}
                     {showCloudModal && (
                         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in">
                             <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-md max-h-[90vh] flex flex-col bottom-sheet">
                                 <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden shrink-0"></div>
                                 <div className="flex justify-between items-center mb-3 shrink-0">
                                     <h3 className="font-black text-base text-slate-900 flex items-center gap-2">
-                                        <i className="fa-solid fa-cloud text-blue-600"></i> Đồng Bộ Cloud, AI & GitHub
+                                        <i className="fa-solid fa-cloud text-blue-600"></i> Cloud, AI, Bảo Mật & GitHub
                                     </h3>
                                     <button onClick={() => setShowCloudModal(false)} className="btn-native p-2 text-slate-400 bg-slate-100 rounded-full">
                                         <i className="fa-solid fa-xmark"></i>
                                     </button>
                                 </div>
 
-                                <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-2xl mb-4 shrink-0">
-                                    <button onClick={() => setCloudTab('sync')} className={`py-2 rounded-xl text-[10px] font-bold transition-all ${cloudTab === 'sync' ? 'bg-white shadow-2xs text-blue-600' : 'text-slate-500'}`}>Sheet Sync</button>
-                                    <button onClick={() => setCloudTab('ai')} className={`py-2 rounded-xl text-[10px] font-bold transition-all ${cloudTab === 'ai' ? 'bg-white shadow-2xs text-amber-600' : 'text-slate-500'}`}>Gemini AI</button>
-                                    <button onClick={() => setCloudTab('script')} className={`py-2 rounded-xl text-[10px] font-bold transition-all ${cloudTab === 'script' ? 'bg-white shadow-2xs text-emerald-600' : 'text-slate-500'}`}>Mã Script</button>
-                                    <button onClick={() => setCloudTab('github')} className={`py-2 rounded-xl text-[10px] font-bold transition-all ${cloudTab === 'github' ? 'bg-white shadow-2xs text-purple-600' : 'text-slate-500'}`}>GitHub</button>
+                                <div className="grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-2xl mb-4 shrink-0">
+                                    <button onClick={() => setCloudTab('sync')} className={`py-2 rounded-xl text-[9px] font-bold transition-all ${cloudTab === 'sync' ? 'bg-white shadow-2xs text-blue-600' : 'text-slate-500'}`}>Sheet</button>
+                                    <button onClick={() => setCloudTab('ai')} className={`py-2 rounded-xl text-[9px] font-bold transition-all ${cloudTab === 'ai' ? 'bg-white shadow-2xs text-amber-600' : 'text-slate-500'}`}>AI Key</button>
+                                    <button onClick={() => setCloudTab('security')} className={`py-2 rounded-xl text-[9px] font-bold transition-all ${cloudTab === 'security' ? 'bg-white shadow-2xs text-rose-600' : 'text-slate-500'}`}>Khóa PIN</button>
+                                    <button onClick={() => setCloudTab('script')} className={`py-2 rounded-xl text-[9px] font-bold transition-all ${cloudTab === 'script' ? 'bg-white shadow-2xs text-emerald-600' : 'text-slate-500'}`}>Script</button>
+                                    <button onClick={() => setCloudTab('github')} className={`py-2 rounded-xl text-[9px] font-bold transition-all ${cloudTab === 'github' ? 'bg-white shadow-2xs text-purple-600' : 'text-slate-500'}`}>GitHub</button>
                                 </div>
 
                                 <div className="overflow-y-auto flex-1 space-y-4 pr-1">
@@ -3640,6 +4158,60 @@ Cấu trúc:
                                         </div>
                                     )}
 
+                                    {cloudTab === 'security' && (
+                                        <div className="space-y-3">
+                                            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-950 space-y-1">
+                                                <div className="font-black uppercase text-rose-800 flex items-center gap-1.5">
+                                                    <i className="fa-solid fa-shield-halved"></i> Khóa Bảo Vệ Dữ Liệu Khách Hàng
+                                                </div>
+                                                <p className="text-[11px]">Yêu cầu nhập mã PIN 4 số mỗi khi mở app để bảo mật danh sách khách hàng và PMH cá nhân khi cho người khác mượn điện thoại.</p>
+                                            </div>
+
+                                            {appPin ? (
+                                                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
+                                                    <div>
+                                                        <div className="text-xs font-black text-emerald-900">Đang bật khóa PIN 4 số</div>
+                                                        <div className="text-[11px] text-emerald-700">Mã hiện tại: ••••</div>
+                                                    </div>
+                                                    <button
+                                                        onClick={() => {
+                                                            setAppPin('');
+                                                            localStorage.removeItem('dmx_app_pin');
+                                                            showToast("Đã tắt khóa PIN!");
+                                                        }}
+                                                        className="btn-native px-3 py-2 bg-red-600 text-white rounded-xl text-xs font-bold"
+                                                    >
+                                                        Tắt Khóa PIN
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <div className="space-y-2">
+                                                    <label className="text-[10px] font-black uppercase text-slate-400 block">Nhập mã PIN mới (Đúng 4 chữ số)</label>
+                                                    <input
+                                                        type="tel"
+                                                        maxLength="4"
+                                                        value={pinSetupInput}
+                                                        onChange={e => setPinSetupInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                                                        placeholder="VD: 1234"
+                                                        className="w-full p-3 bg-slate-50 border rounded-xl font-black text-center text-xl tracking-[0.5em]"
+                                                    />
+                                                    <button
+                                                        onClick={() => {
+                                                            if (pinSetupInput.length !== 4) return showToast("Vui lòng nhập đủ 4 chữ số!");
+                                                            setAppPin(pinSetupInput);
+                                                            localStorage.setItem('dmx_app_pin', pinSetupInput);
+                                                            setPinSetupInput('');
+                                                            showToast("Đã bật khóa PIN 4 số thành công!");
+                                                        }}
+                                                        className="btn-native w-full py-3 bg-rose-600 text-white rounded-xl font-bold text-xs shadow-xs"
+                                                    >
+                                                        Kích Hoạt Khóa PIN
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
                                     {cloudTab === 'script' && (
                                         <div className="space-y-3">
                                             <div className="text-[11px] text-slate-600 bg-slate-50 p-3 rounded-2xl border leading-relaxed">
@@ -3680,10 +4252,10 @@ Cấu trúc:
                             <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-sm bottom-sheet">
                                 <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden"></div>
                                 <h4 className="font-black text-slate-900 text-base mb-2 flex items-center gap-2">
-                                    <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=2" className="w-7 h-7 rounded-lg" /> Cài App Lên S24 Ultra
+                                    <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=3" className="w-7 h-7 rounded-lg" /> Cài App Lên S24 Ultra
                                 </h4>
                                 <div className="space-y-2.5 text-xs text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border mb-4">
-                                    <div><strong>Bước 1:</strong> Đảm bảo đã tải cả 3 file (<code>index.html</code>, <code>manifest.json</code>, <code>icon1.png</code>) lên cùng thư mục GitHub.</div>
+                                    <div><strong>Bước 1:</strong> Đảm bảo đã tải đủ 4 file (<code>index.html</code>, <code>sw.js</code>, <code>manifest.json</code>, <code>icon1.png</code>) lên cùng thư mục GitHub.</div>
                                     <div><strong>Bước 2:</strong> Mở link <span className="text-blue-600 font-bold break-all">{githubUrl}</span> bằng <strong>Chrome</strong> &rarr; bấm dấu <strong>3 chấm (⋮)</strong> góc trên phải.</div>
                                     <div><strong>Bước 3:</strong> Chọn <strong>"Thêm vào Màn hình chính"</strong> &rarr; Bấm <strong>"Cài đặt"</strong> (nếu trước đó đã cài icon cũ thì hãy xóa icon cũ đi trước khi cài lại nhé).</div>
                                 </div>
@@ -3825,45 +4397,120 @@ Cấu trúc:
                     {/* MODAL QUÉT ẢNH PMH BẰNG AI & NHẬP JSON */}
                     {showImportPmh && (
                         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in">
-                            <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-sm bottom-sheet">
-                                <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden"></div>
-                                <h4 className="font-black text-slate-800 text-sm mb-2 flex items-center gap-1.5"><i className="fa-solid fa-wand-magic-sparkles text-purple-600"></i> Quét Ảnh PMH / Nhập JSON</h4>
-                                <label className="btn-native w-full py-3 px-3 mb-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
-                                    <i className="fa-solid fa-camera"></i>
-                                    <span>Chọn Ảnh PMH Để AI Tự Lấy JSON</span>
-                                    <input
-                                        type="file"
-                                        accept="image/*"
-                                        multiple
-                                        className="hidden"
-                                        onChange={async (e) => {
-                                            const files = Array.from(e.target.files || []);
-                                            e.target.value = '';
-                                            if (files.length === 0) return;
-                                            const extracted = await extractJsonFromImages(files, 'pmh');
-                                            if (extracted) setImportPmhInput(extracted);
-                                        }}
-                                    />
-                                </label>
-                                <textarea value={importPmhInput} onChange={e => setImportPmhInput(e.target.value)} placeholder="Chuỗi JSON PMH..." className="w-full p-2.5 bg-slate-50 border rounded-xl h-32 resize-none font-mono text-xs outline-none focus:border-purple-400"></textarea>
-                                <div className="flex gap-2 mt-4">
+                            <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-sm max-h-[92vh] flex flex-col bottom-sheet">
+                                <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden shrink-0"></div>
+                                <h4 className="font-black text-slate-800 text-sm mb-2 flex items-center gap-1.5 shrink-0"><i className="fa-solid fa-wand-magic-sparkles text-purple-600"></i> Quét Ảnh PMH / Nhập JSON</h4>
+                                
+                                <div className="overflow-y-auto flex-1 space-y-2.5 pr-0.5">
+                                    <div className="p-2.5 bg-amber-50/80 border border-amber-200 rounded-2xl space-y-1.5">
+                                        <div className="flex justify-between items-center">
+                                            <label className="text-[10px] font-black uppercase text-amber-800 flex items-center gap-1">
+                                                <i className="fa-solid fa-filter"></i> Điều kiện lọc khi AI quét ảnh:
+                                            </label>
+                                            {pmhAiFilterRule && (
+                                                <button type="button" onClick={() => { setPmhAiFilterRule(''); localStorage.setItem('dmx_pmh_ai_filter_rule', ''); }} className="text-[10px] text-amber-700 font-bold underline">Xóa</button>
+                                            )}
+                                        </div>
+                                        <input
+                                            type="text"
+                                            value={pmhAiFilterRule}
+                                            onChange={e => {
+                                                setPmhAiFilterRule(e.target.value);
+                                                localStorage.setItem('dmx_pmh_ai_filter_rule', e.target.value);
+                                            }}
+                                            placeholder="VD: Không lấy PMH LED, bỏ qua PMH đã hết..."
+                                            className="w-full p-2 bg-white border border-amber-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-amber-500"
+                                        />
+                                        <div className="flex flex-wrap gap-1 pt-0.5">
+                                            {[
+                                                { label: '+ Bỏ PMH đã hết', text: 'Không lấy PMH đã hết lượt / số lượng = 0' },
+                                                { label: '+ Bỏ PMH LED', text: 'Không lấy PMH đèn LED / chiếu sáng' },
+                                                { label: '+ Bỏ hết hạn', text: 'Không lấy PMH đã hết hạn sử dụng' }
+                                            ].map((chip, idx) => (
+                                                <button
+                                                    key={idx}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const cur = pmhAiFilterRule.trim();
+                                                        if (cur.toLowerCase().includes(chip.text.toLowerCase())) return;
+                                                        const next = cur ? `${cur}; ${chip.text}` : chip.text;
+                                                        setPmhAiFilterRule(next);
+                                                        localStorage.setItem('dmx_pmh_ai_filter_rule', next);
+                                                        triggerHaptic();
+                                                    }}
+                                                    className="btn-native px-2 py-1 bg-white text-amber-900 border border-amber-200 rounded-lg text-[10px] font-bold shadow-2xs"
+                                                >
+                                                    {chip.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <label className="btn-native w-full py-3 px-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
+                                        <i className="fa-solid fa-camera"></i>
+                                        <span>Chọn Ảnh PMH Để AI Tự Lấy JSON</span>
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            multiple
+                                            className="hidden"
+                                            onChange={async (e) => {
+                                                const files = Array.from(e.target.files || []);
+                                                e.target.value = '';
+                                                if (files.length === 0) return;
+                                                const extracted = await extractJsonFromImages(files, 'pmh');
+                                                if (extracted) setImportPmhInput(extracted);
+                                            }}
+                                        />
+                                    </label>
+                                    <textarea value={importPmhInput} onChange={e => setImportPmhInput(e.target.value)} placeholder="Chuỗi JSON PMH..." className="w-full p-2.5 bg-slate-50 border rounded-xl h-28 resize-none font-mono text-xs outline-none focus:border-purple-400"></textarea>
+
+                                    <label className="flex items-center gap-2 p-2.5 bg-purple-50/80 border border-purple-200 rounded-xl cursor-pointer">
+                                        <input type="checkbox" checked={pmhOverwriteMode} onChange={e => setPmhOverwriteMode(e.target.checked)} className="w-4 h-4 text-purple-600 rounded" />
+                                        <span className="text-[11px] font-bold text-purple-900">Thay thế (ghi đè) toàn bộ PMH cũ</span>
+                                    </label>
+                                </div>
+
+                                <div className="flex gap-2 mt-3 pt-2 border-t shrink-0">
                                     <button onClick={() => setShowImportPmh(false)} className="btn-native flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-xs">Hủy</button>
                                     <button onClick={() => {
+                                        if (!importPmhInput.trim()) return showToast("Vui lòng dán chuỗi JSON PMH!");
                                         try {
                                             const cleaned = importPmhInput.trim().replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '');
                                             const parsed = JSON.parse(cleaned);
-                                            const merged = { ...pmhData };
+                                            if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+                                                throw new Error("JSON PMH phải là dạng Object { \"Ngành hàng\": [...] }");
+                                            }
+                                            const cleanedGroups = {};
                                             Object.entries(parsed).forEach(([grp, items]) => {
-                                                if (!Array.isArray(items)) return;
-                                                if (!merged[grp]) merged[grp] = [];
-                                                merged[grp] = [...items, ...merged[grp]];
+                                                if (Array.isArray(items) && items.length > 0) {
+                                                    cleanedGroups[grp] = items;
+                                                }
                                             });
-                                            savePmhLocally(merged);
+                                            if (Object.keys(cleanedGroups).length === 0) {
+                                                throw new Error("Không tìm thấy dữ liệu phiếu hợp lệ!");
+                                            }
+
+                                            let nextPmhData;
+                                            if (pmhOverwriteMode) {
+                                                nextPmhData = cleanedGroups;
+                                            } else {
+                                                nextPmhData = { ...pmhData };
+                                                Object.entries(cleanedGroups).forEach(([grp, items]) => {
+                                                    if (!nextPmhData[grp]) nextPmhData[grp] = [];
+                                                    nextPmhData[grp] = [...items, ...nextPmhData[grp]];
+                                                });
+                                            }
+
+                                            savePmhLocally(nextPmhData);
+                                            setPmhCat('Tất cả');
                                             setShowImportPmh(false);
                                             setImportPmhInput('');
-                                            showToast("Đã thêm PMH vào danh sách!");
-                                        } catch (e) { showToast("Lỗi định dạng JSON!"); }
-                                    }} className="btn-native flex-[2] py-3 bg-purple-600 text-white rounded-xl font-bold text-xs shadow-xs">Lưu Vào Kho PMH</button>
+                                            showToast(pmhOverwriteMode ? "Đã ghi đè danh sách PMH mới!" : "Đã cộng thêm PMH vào danh sách!");
+                                        } catch (e) { showToast("Lỗi định dạng JSON: " + e.message); }
+                                    }} className="btn-native flex-[2] py-3 bg-purple-600 text-white rounded-xl font-bold text-xs shadow-xs">
+                                        {pmhOverwriteMode ? 'Ghi Đè PMH Mới' : 'Cộng Thêm PMH'}
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -3901,18 +4548,19 @@ Cấu trúc:
                         </div>
                     )}
 
-                    {/* MODAL UP NHIỀU ẢNH QR TÍCH LŨY */}
+                    {/* MODAL UP NHIỀU ẢNH QR: CHỌN TAB CÓ SẴN HOẶC TẠO TAB MỚI */}
                     {showBulkQrModal && (
                         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[115] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in">
-                            <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-md max-h-[88vh] flex flex-col bottom-sheet">
+                            <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-md max-h-[90vh] flex flex-col bottom-sheet">
                                 <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden shrink-0"></div>
-                                <div className="flex justify-between items-center mb-3 shrink-0">
-                                    <h4 className="font-black text-slate-800 text-sm">Up Nhiều Ảnh Mã QR</h4>
+                                <div className="flex justify-between items-center mb-2 shrink-0">
+                                    <h4 className="font-black text-slate-800 text-sm">Cập Nhật Nhiều Ảnh QR</h4>
                                     <button onClick={() => setShowBulkQrModal(false)} className="p-2 bg-slate-100 rounded-full text-slate-500"><i className="fa-solid fa-xmark"></i></button>
                                 </div>
+                                <p className="text-[11px] text-slate-500 mb-3 shrink-0">Chọn nhiều ảnh cùng lúc, sau đó chọn <strong>Tab có sẵn</strong> để cập nhật ảnh vào tab đó hoặc chọn <strong>+ Tạo Tab mới</strong>.</p>
 
                                 <label className="btn-native w-full py-3 bg-indigo-50 text-indigo-700 border-2 border-dashed border-indigo-300 rounded-2xl text-xs font-bold text-center cursor-pointer mb-3 shrink-0">
-                                    <i className="fa-solid fa-plus-circle mr-1"></i> Chọn Thêm Ảnh QR Từ Thư Viện ({bulkQrItems.length} ảnh đã chọn)
+                                    <i className="fa-solid fa-images mr-1"></i> Chọn Nhiều Ảnh Từ Thư Viện ({bulkQrItems.length} ảnh)
                                     <input
                                         type="file"
                                         accept="image/*"
@@ -3922,10 +4570,18 @@ Cấu trúc:
                                             const files = Array.from(e.target.files || []);
                                             e.target.value = '';
                                             const newItems = [];
+                                            const currentCount = bulkQrItems.length;
                                             for (let i = 0; i < files.length; i++) {
                                                 const b64 = await compressImageToBase64(files[i]);
                                                 const cleanName = files[i].name.replace(/\.[^/.]+$/, "");
-                                                newItems.push({ id: 'qr_' + Date.now() + '_' + i, name: cleanName || `Mã QR ${bulkQrItems.length + i + 1}`, desc: 'Quét mã tại App Quà Tặng VIP để nhận ưu đãi.', img: b64 });
+                                                const defaultTab = qrList[currentCount + i];
+                                                newItems.push({
+                                                    tempId: 'tmp_' + Date.now() + '_' + i + Math.random().toString(36).substring(2, 5),
+                                                    targetTabId: defaultTab ? defaultTab.id : '__NEW__',
+                                                    newTabName: cleanName || `Mã QR ${currentCount + i + 1}`,
+                                                    newTabDesc: 'Quét mã tại App Quà Tặng VIP để nhận ưu đãi.',
+                                                    img: b64
+                                                });
                                             }
                                             setBulkQrItems(prev => [...prev, ...newItems]);
                                         }}
@@ -3933,41 +4589,104 @@ Cấu trúc:
                                 </label>
 
                                 <div className="overflow-y-auto flex-1 space-y-2.5 pr-1">
-                                    {bulkQrItems.map((it, idx) => (
-                                        <div key={it.id} className="p-2.5 bg-slate-50 rounded-2xl border flex items-center gap-2.5">
-                                            <img src={it.img} className="w-14 h-14 object-contain bg-white rounded-xl border shrink-0" />
-                                            <div className="flex-1 space-y-1">
-                                                <input type="text" value={it.name} onChange={e => {
-                                                    const next = [...bulkQrItems];
-                                                    next[idx].name = e.target.value;
-                                                    setBulkQrItems(next);
-                                                }} className="w-full p-1.5 bg-white border rounded-lg text-xs font-bold" placeholder="Tên tab QR..." />
-                                                <input type="text" value={it.desc} onChange={e => {
-                                                    const next = [...bulkQrItems];
-                                                    next[idx].desc = e.target.value;
-                                                    setBulkQrItems(next);
-                                                }} className="w-full p-1.5 bg-white border rounded-lg text-[11px]" placeholder="Thể lệ ngắn..." />
-                                            </div>
-                                            <button onClick={() => setBulkQrItems(prev => prev.filter((_, i) => i !== idx))} className="p-2 text-red-500"><i className="fa-solid fa-trash-can text-xs"></i></button>
+                                    {bulkQrItems.length === 0 ? (
+                                        <div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed">
+                                            Chưa chọn ảnh nào. Bấm nút màu tím phía trên để chọn hàng loạt ảnh mã QR.
                                         </div>
-                                    ))}
+                                    ) : (
+                                        bulkQrItems.map((it, idx) => (
+                                            <div key={it.tempId} className="p-2.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-start gap-2.5">
+                                                <img src={it.img} className="w-16 h-16 object-contain bg-white rounded-xl border shrink-0 p-1" />
+                                                <div className="flex-1 space-y-1.5 min-w-0">
+                                                    <div>
+                                                        <label className="text-[9px] font-black uppercase text-slate-400 block mb-0.5">Gán vào Tab:</label>
+                                                        <select
+                                                            value={it.targetTabId}
+                                                            onChange={e => {
+                                                                const next = [...bulkQrItems];
+                                                                next[idx].targetTabId = e.target.value;
+                                                                setBulkQrItems(next);
+                                                            }}
+                                                            className={`w-full p-1.5 rounded-lg text-xs font-bold border outline-none ${it.targetTabId === '__NEW__' ? 'bg-pink-50 text-pink-700 border-pink-300' : 'bg-white text-indigo-700 border-indigo-200'}`}
+                                                        >
+                                                            {qrList.map(q => (
+                                                                <option key={q.id} value={q.id}>📌 Cập nhật tab: {q.name}</option>
+                                                            ))}
+                                                            <option value="__NEW__">➕ Tạo Tab mới...</option>
+                                                        </select>
+                                                    </div>
+
+                                                    {it.targetTabId === '__NEW__' && (
+                                                        <div className="space-y-1 pt-0.5">
+                                                            <input
+                                                                type="text"
+                                                                value={it.newTabName}
+                                                                onChange={e => {
+                                                                    const next = [...bulkQrItems];
+                                                                    next[idx].newTabName = e.target.value;
+                                                                    setBulkQrItems(next);
+                                                                }}
+                                                                className="w-full p-1.5 bg-white border rounded-lg text-xs font-bold"
+                                                                placeholder="Nhập tên Tab mới..."
+                                                            />
+                                                            <input
+                                                                type="text"
+                                                                value={it.newTabDesc}
+                                                                onChange={e => {
+                                                                    const next = [...bulkQrItems];
+                                                                    next[idx].newTabDesc = e.target.value;
+                                                                    setBulkQrItems(next);
+                                                                }}
+                                                                className="w-full p-1.5 bg-white border rounded-lg text-[11px]"
+                                                                placeholder="Thể lệ ngắn..."
+                                                            />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <button onClick={() => setBulkQrItems(prev => prev.filter((_, i) => i !== idx))} className="p-1.5 text-red-500 shrink-0">
+                                                    <i className="fa-solid fa-trash-can text-xs"></i>
+                                                </button>
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
 
                                 <div className="flex gap-2 pt-3 mt-2 border-t shrink-0">
                                     <button onClick={() => setShowBulkQrModal(false)} className="btn-native flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-xs">Hủy</button>
-                                    <button onClick={() => {
+                                    <button onClick={async () => {
                                         if (bulkQrItems.length === 0) return showToast("Chưa chọn ảnh nào!");
-                                        const addedTabs = bulkQrItems.map(it => ({ id: it.id, name: it.name, desc: it.desc, bg: 'bg-pink-50', text: 'text-pink-700' }));
-                                        const addedImgs = {};
-                                        bulkQrItems.forEach(it => { addedImgs[it.id] = it.img; });
-                                        const updatedList = [...qrList, ...addedTabs];
-                                        const updatedImgs = { ...qrImages, ...addedImgs };
+                                        let updatedList = [...qrList];
+                                        let updatedImgs = { ...qrImages };
+                                        let updatedExistingCount = 0;
+                                        let createdNewCount = 0;
+                                        let firstTargetId = null;
+
+                                        bulkQrItems.forEach((it, i) => {
+                                            if (it.targetTabId === '__NEW__') {
+                                                const newId = 'qr_' + Date.now() + '_' + i;
+                                                updatedList.push({
+                                                    id: newId,
+                                                    name: (it.newTabName || '').trim() || `Mã QR ${updatedList.length + 1}`,
+                                                    desc: it.newTabDesc || 'Quét mã tại App Quà Tặng VIP để nhận ưu đãi.',
+                                                    bg: 'bg-pink-50',
+                                                    text: 'text-pink-700'
+                                                });
+                                                updatedImgs[newId] = it.img;
+                                                createdNewCount++;
+                                                if (!firstTargetId) firstTargetId = newId;
+                                            } else {
+                                                updatedImgs[it.targetTabId] = it.img;
+                                                updatedExistingCount++;
+                                                if (!firstTargetId) firstTargetId = it.targetTabId;
+                                            }
+                                        });
+
                                         setQrList(updatedList);
                                         setQrImages(updatedImgs);
-                                        saveQrLocally(updatedList, updatedImgs);
-                                        setActiveQr(addedTabs[0].id);
+                                        await saveQrLocally(updatedList, updatedImgs);
+                                        if (firstTargetId) setActiveQr(firstTargetId);
                                         setShowBulkQrModal(false);
-                                        showToast(`Đã lưu ${bulkQrItems.length} mã QR mới!`);
+                                        showToast(`Đã cập nhật ${updatedExistingCount} tab có sẵn & tạo ${createdNewCount} tab mới!`);
                                     }} className="btn-native flex-[2] py-3 bg-indigo-600 text-white rounded-xl font-bold text-xs shadow-xs">Lưu Tất Cả ({bulkQrItems.length})</button>
                                 </div>
                             </div>
@@ -3984,7 +4703,7 @@ Cấu trúc:
                                     <button onClick={() => { setDuplicateWarning(null); setCrmSearch(duplicateWarning.phone); setCrmTab('profiles'); }} className="btn-native w-full py-3 bg-blue-600 text-white rounded-xl text-xs font-bold">Xem Hồ Sơ Khách Này</button>
                                     <button onClick={async () => {
                                         let curCus = [...crmCustomers];
-                                        curCus.unshift({ ...customerForm, id: 'CUS_' + Date.now(), hasInvoice: needsInvoice, createdAt: Date.now() });
+                                        curCus.unshift({ ...customerForm, id: 'CUS_' + Date.now(), hasInvoice: needsInvoice, csbhSent: false, createdAt: Date.now() });
                                         await saveCrmCustomers(curCus);
                                         setDuplicateWarning(null);
                                         setCrmTab('profiles');

@@ -127,7 +127,7 @@
         const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
         // CẤU HÌNH MẶC ĐỊNH ĐÃ TÍCH HỢP SẴN
-        const APP_VERSION = "v6.1 Pro-S24Ultra";
+        const APP_VERSION = "v6.2 Pro-S24Ultra";
         const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzab-OMZStAsoXJxFKcwmEreCd6hvXdvT5nKprZWWTf_60WhGFFCNsPllNR-Xj5H0nO/exec";
         const DEFAULT_GITHUB_PAGES_URL = "https://thuandoanphamquang-prog.github.io/-MX-Smart/";
         const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6IQ333rHCI004IsrYaaTw9kYVt7nQ7C7dsJ3FYpFQnbMw";
@@ -468,7 +468,7 @@ function getOrCreateSheet() {
             ]
         };
 
-        // BẢNG GIÁ BH THỢ ĐMX - NHÓM CE (HÃNG KHÁC)
+        // BẢNG GIÁ BH THỢ ĐMX - NHÓM CE (ĐỐI CHIẾU CHÍNH XÁC 100% ẢNH GỐC)
         const ceData = {
             "Tivi": [
                 { max: 5000000, d1: 200, mr1: 280, mr2: 530, mr3: 745 },
@@ -541,15 +541,15 @@ function getOrCreateSheet() {
                 { max: 150000000, d1: 5700 }, { max: 200000000, d1: 7960 }, { max: 250000000, d1: 10220 }, { max: 300000000, d1: 12480 }
             ],
             "Máy nước nóng lạnh": [
-                { max: 5000000, d1: 280, mr1: 240, mr2: 460, mr3: 640 },
-                { max: 10000000, d1: 380, mr1: 420, mr2: 800, mr3: 1125 },
-                { max: 15000000, d1: 710, mr1: 640, mr2: 1250, mr3: 1755 },
-                { max: 20000000, d1: 910, mr1: 920, mr2: 1750, mr3: 2455 },
-                { max: 25000000, d1: 1250, mr1: 1150, mr2: 2300, mr3: 3225 },
-                { max: 30000000, d1: 1550, mr1: 1300, mr2: 2500, mr3: 3520 },
-                { max: 40000000, d1: 1970, mr1: 1650, mr2: 3150, mr3: 4415 },
-                { max: 50000000, d1: 2520, mr1: 2100, mr2: 4000, mr3: 5620 },
-                { max: 100000000, d1: 4200, mr1: 3200, mr2: 6100, mr3: 8560 },
+                { max: 5000000, d1: 280, mr1: 250, mr2: 475, mr3: 465 },
+                { max: 10000000, d1: 380, mr1: 375, mr2: 712.5, mr3: 985 },
+                { max: 15000000, d1: 710, mr1: 625, mr2: 1187.5, mr3: 1645 },
+                { max: 20000000, d1: 910, mr1: 875, mr2: 1662.5, mr3: 2305 },
+                { max: 25000000, d1: 1250, mr1: 1125, mr2: 2137.5, mr3: 2955 },
+                { max: 30000000, d1: 1550, mr1: 1375, mr2: 2612.5, mr3: 3615 },
+                { max: 40000000, d1: 1970, mr1: 1750, mr2: 3325, mr3: 4600 },
+                { max: 50000000, d1: 2520 },
+                { max: 100000000, d1: 4200 },
                 { max: 150000000, d1: 6980 }, { max: 200000000, d1: 9740 }, { max: 250000000, d1: 12530 }, { max: 300000000, d1: 15310 }
             ],
             "Máy nước nóng": [
@@ -620,7 +620,7 @@ function getOrCreateSheet() {
             ]
         };
 
-        // BẢNG GIÁ ICT
+        // BẢNG GIÁ ICT (ĐỐI CHIẾU CHÍNH XÁC 100% ẢNH GỐC - BAO GỒM APPLEWATCH, IP18 PRO/PRO MAX, IP DUO)
         const ictData = {
             "Điện thoại Android": [
                 { max: 3000000, d1: 200, mr1: 90, rv6: 160, rv12: 260 },
@@ -632,8 +632,8 @@ function getOrCreateSheet() {
                 { max: 25000000, d1: 945, mr1: 1250, rv6: 1120, rv12: 1980 },
                 { max: 30000000, d1: 1155, mr1: 1550, rv6: 1380, rv12: 2365 },
                 { max: 40000000, d1: 1470, mr1: 2000, rv6: 1970, rv12: 3100 },
-                { max: 50000000, d1: 1840, mr1: 2500, rv6: 2520, rv12: 4965 },
-                { max: 80000000, d1: 2430, mr1: 3565, rv6: 3425, rv12: 4620 }
+                { max: 50000000, d1: 1840, mr1: 2500, rv6: 2520, rv12: 4620 },
+                { max: 80000000, d1: 2430, mr1: 3565, rv6: 3425, rv12: 4965 }
             ],
             "iPhone": [
                 { max: 3000000, d1: 700, mr1: 590, rv6: 150, rv12: 270 },
@@ -648,6 +648,12 @@ function getOrCreateSheet() {
                 { max: 50000000, d1: 700, mr1: 590, rv6: 2290, rv12: 4420 },
                 { max: 80000000, d1: 700, mr1: 590, rv6: 3310, rv12: 6315 },
                 { max: 110000000, d1: 700, mr1: 590, rv6: 4555, rv12: 8685 }
+            ],
+            "IP18 Pro / Pro Max": [
+                { max: 300000000, d1: 480, mr1: 575, rv12: 1775 }
+            ],
+            "IP Duo": [
+                { max: 300000000, rv12: 3220 }
             ],
             "Laptop (trừ Apple)": [
                 { max: 3000000, d1: 180, mr1: 280, rv6: 180, rv12: 295 },
@@ -693,6 +699,14 @@ function getOrCreateSheet() {
                 { max: 40000000, d1: 400, mr1: 1800, rv6: 1670, rv12: 3160 },
                 { max: 50000000, d1: 400, mr1: 2250, rv6: 2110, rv12: 4010 },
                 { max: 80000000, d1: 400, mr1: 2750, rv6: 3180, rv12: 6050 }
+            ],
+            "AppleWatch": [
+                { max: 5000000, d1: 270, mr1: 405, rv6: 220, rv12: 390 },
+                { max: 7000000, d1: 270, mr1: 405, rv6: 360, rv12: 600 },
+                { max: 10000000, d1: 270, mr1: 405, rv6: 430, rv12: 805 },
+                { max: 15000000, d1: 270, mr1: 405, rv6: 595, rv12: 988 },
+                { max: 20000000, d1: 270, mr1: 405, rv6: 840, rv12: 1580 },
+                { max: 25000000, d1: 270, mr1: 405, rv6: 1070, rv12: 2010 }
             ]
         };
 
@@ -1396,7 +1410,7 @@ Cấu trúc:
             const saveCrmCatalog = async (data) => { setCrmCatalog(data); await localforage.setItem('super_crm_catalog_v4', data); triggerAutoPush({ catalog: data }); };
             const saveCrmContacts = async (data) => { setCrmContacts(data); await localforage.setItem('super_crm_contacts_v4', data); triggerAutoPush({ contacts: data }); };
 
-            // XỬ LÝ NHẬP JSON AI CHO CRM (TỰ ĐỘNG CẬP NHẬT ĐỊA CHỈ NẾU ĐỊA CHỈ CŨ SƠ SÀI)
+            // XỬ LÝ NHẬP JSON AI CHO CRM
             const handleProcessJsonImport = async () => {
                 if (!jsonInputText.trim()) return showToast("Vui lòng dán chuỗi JSON hoặc chọn ảnh để AI lấy!");
                 try {
@@ -1753,7 +1767,7 @@ Cấu trúc:
                 });
             }, [activeCustomers, activeOrders, crmSearch, profileFilter]);
 
-            // TÍNH TOÁN GỢI Ý PMH & GÓI BH TỰ ĐỘNG CHO MODAL TƯ VẤN NHANH (KÈM INDEX ĐỂ TRỪ KHO 1 CHẠM)
+            // TÍNH TOÁN GỢI Ý PMH & GÓI BH TỰ ĐỘNG CHO MODAL TƯ VẤN NHANH
             const advisorResults = useMemo(() => {
                 const numPrice = parseCurrency(advisorPrice);
                 if (!numPrice) return { matchingPmhs: [], bhTier: null, bhLabel: '' };
@@ -2213,15 +2227,15 @@ Cấu trúc:
                                     </div>
                                 )}
 
-                                {/* TAB: BH THỢ ĐMX (5 BẢNG PHÂN BIỆT HÃNG LG) */}
+                                {/* TAB: BH THỢ ĐMX (ĐỦ 6 BẢNG CHUẨN XÁC 100% THEO 2 ẢNH GỐC) */}
                                 {assistTab === 'bhdmx' && (
-                                    <div className="max-w-3xl mx-auto space-y-4 fade-in">
+                                    <div className="max-w-4xl mx-auto space-y-4 fade-in">
                                         <div className="flex bg-slate-200/80 p-1 rounded-2xl">
                                             <button onClick={() => setBhView('nhanh')} className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${bhView === 'nhanh' ? 'bg-white shadow-2xs text-slate-900 font-black' : 'text-slate-600'}`}>
                                                 <i className="fa-solid fa-magnifying-glass-dollar mr-1.5 text-yellow-600"></i> Tra Cứu Nhanh
                                             </button>
                                             <button onClick={() => setBhView('full')} className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${bhView === 'full' ? 'bg-slate-900 shadow-2xs text-white font-black' : 'text-slate-600'}`}>
-                                                <i className="fa-solid fa-table-list mr-1.5 text-amber-400"></i> Bảng Full (5 Bảng)
+                                                <i className="fa-solid fa-table-list mr-1.5 text-amber-400"></i> Bảng Tổng Full (6 Bảng)
                                             </button>
                                         </div>
 
@@ -2243,7 +2257,7 @@ Cấu trúc:
                                                     <label className="text-xs font-black text-slate-400 uppercase mb-2 block">1. Nhập Giá SPC (Giá bán thực tế)</label>
                                                     <input type="text" inputMode="numeric" value={bhPrice ? formatCurrency(bhPrice) : ''} onChange={e => setBhPrice(e.target.value.replace(/\D/g, ''))} placeholder="VD: 15.000.000" className="w-full text-2xl font-black text-slate-900 bg-white border-2 border-slate-200 rounded-2xl px-4 py-3 outline-none focus:border-yellow-400" />
                                                     <div className="flex gap-1.5 overflow-x-auto mt-2 scrollbar-hide">
-                                                        {[2000000, 4000000, 5000000, 10000000, 15000000, 20000000, 30000000, 50000000].map(p => (
+                                                        {[2000000, 4000000, 5000000, 7000000, 10000000, 15000000, 20000000, 30000000, 50000000].map(p => (
                                                             <button key={p} onClick={() => setBhPrice(p.toString())} className="btn-native shrink-0 px-2.5 py-1.5 bg-slate-200 rounded-lg text-xs font-bold text-slate-700">{p/1000000} Tr</button>
                                                         ))}
                                                     </div>
@@ -2253,23 +2267,35 @@ Cấu trúc:
                                                     <label className="text-xs font-black text-slate-400 uppercase mb-2 block">2. Chọn Loại Sản Phẩm</label>
                                                     <div className="flex flex-wrap gap-1.5">
                                                         {(bhGroup === 'CE' ? Object.keys(ceData) : bhGroup === 'CE_LG' ? Object.keys(ceLgData) : Object.keys(ictData)).map(cat => (
-                                                            <button key={cat} onClick={() => setBhCat(cat)} className={`btn-native px-3 py-2 rounded-xl text-xs font-bold border ${bhCat === cat ? (bhGroup === 'CE_LG' ? 'bg-rose-600 text-white border-rose-600 shadow-2xs' : 'bg-slate-900 text-white border-slate-900 shadow-2xs') : 'bg-white text-slate-600 border-slate-200'}`}>{cat}</button>
+                                                            <button
+                                                                key={cat}
+                                                                onClick={() => {
+                                                                    setBhCat(cat);
+                                                                    if ((cat === 'IP18 Pro / Pro Max' || cat === 'IP Duo') && !bhPrice) {
+                                                                        setBhPrice('35000000');
+                                                                    }
+                                                                }}
+                                                                className={`btn-native px-3 py-2 rounded-xl text-xs font-bold border ${bhCat === cat ? (bhGroup === 'CE_LG' ? 'bg-rose-600 text-white border-rose-600 shadow-2xs' : (cat === 'IP18 Pro / Pro Max' || cat === 'IP Duo') ? 'bg-amber-600 text-white border-amber-600 shadow-2xs' : 'bg-slate-900 text-white border-slate-900 shadow-2xs') : 'bg-white text-slate-600 border-slate-200'}`}
+                                                            >
+                                                                {cat}
+                                                            </button>
                                                         ))}
                                                     </div>
                                                 </div>
 
                                                 {(() => {
-                                                    const numPrice = parseCurrency(bhPrice);
+                                                    const isSpecialIp = bhGroup === 'ICT' && (bhCat === 'IP18 Pro / Pro Max' || bhCat === 'IP Duo');
+                                                    const numPrice = isSpecialIp ? (parseCurrency(bhPrice) || 35000000) : parseCurrency(bhPrice);
                                                     if (!numPrice) return null;
                                                     const table = bhGroup === 'CE' ? ceData[bhCat] : bhGroup === 'CE_LG' ? ceLgData[bhCat] : ictData[bhCat];
                                                     const tier = table?.find(t => numPrice <= t.max);
-                                                    if (!tier) return <div className="p-3 bg-red-50 text-red-600 text-xs font-bold rounded-xl text-center">Vượt quá khung giá định mức hỗ trợ</div>;
+                                                    if (!tier) return <div className="p-3 bg-red-50 text-red-600 text-xs font-bold rounded-xl text-center">Vượt quá khung giá định mức hỗ trợ cho dòng sản phẩm này</div>;
 
                                                     return (
                                                         <div className="space-y-3 pt-2">
                                                             <div className="flex justify-between items-center">
                                                                 <span className={`text-xs font-black uppercase ${bhGroup === 'CE_LG' ? 'text-rose-600' : 'text-slate-600'}`}>
-                                                                    {bhGroup === 'CE_LG' ? 'Bảng Giá Riêng Hãng LG' : 'Mức Phí Bảo Hành ĐMX'}
+                                                                    {bhGroup === 'CE_LG' ? 'Bảng Giá Riêng Hãng LG' : isSpecialIp ? `Gói Đặc Biệt: ${bhCat}` : 'Mức Phí Bảo Hành ĐMX'}
                                                                 </span>
                                                                 <button
                                                                     onClick={() => {
@@ -2280,7 +2306,8 @@ Cấu trúc:
                                                                         if (tier.mr3) lines.push(`• BH Mở Rộng 3 năm: ${formatCurrency(tier.mr3 * 1000)}đ`);
                                                                         if (tier.rv6) lines.push(`• BH Rơi Vỡ 6 tháng: ${formatCurrency(tier.rv6 * 1000)}đ`);
                                                                         if (tier.rv12) lines.push(`• BH Rơi Vỡ 12 tháng: ${formatCurrency(tier.rv12 * 1000)}đ`);
-                                                                        const msg = `Dạ em gửi Anh/Chị mức phí gói Bảo Hành Đặc Quyền tại ĐMX cho sản phẩm ${bhCat} (giá ${formatCurrency(numPrice)}đ):\n${lines.join('\n')}\nAnh/Chị đăng ký kèm máy để được bảo vệ toàn diện nhé ạ!`;
+                                                                        const priceInfo = isSpecialIp ? '' : ` (giá ${formatCurrency(numPrice)}đ)`;
+                                                                        const msg = `Dạ em gửi Anh/Chị mức phí gói Bảo Hành Đặc Quyền tại ĐMX cho sản phẩm ${bhCat}${priceInfo}:\n${lines.join('\n')}\nAnh/Chị đăng ký kèm máy để được bảo vệ toàn diện nhé ạ!`;
                                                                         copyText(msg);
                                                                         showToast("Đã copy báo giá Bảo hành!");
                                                                     }}
@@ -2290,70 +2317,71 @@ Cấu trúc:
                                                                 </button>
                                                             </div>
                                                             <div className="grid grid-cols-2 gap-3">
-                                                                {tier.d1 && <div className="bg-yellow-50 rounded-2xl p-3 border border-yellow-200"><div className="text-[10px] font-black uppercase text-yellow-800">1 Đổi 1</div><div className="text-xl font-black text-yellow-600">{tier.d1}K</div></div>}
-                                                                {tier.mr1 && <div className={`${bhGroup === 'CE_LG' ? 'bg-rose-50 border-rose-200' : 'bg-blue-50 border-blue-200'} rounded-2xl p-3 border`}><div className={`text-[10px] font-black uppercase ${bhGroup === 'CE_LG' ? 'text-rose-800' : 'text-blue-800'}`}>BHMR 1 Năm</div><div className={`text-xl font-black ${bhGroup === 'CE_LG' ? 'text-rose-600' : 'text-blue-600'}`}>{tier.mr1}K</div></div>}
-                                                                {tier.mr2 && <div className={`${bhGroup === 'CE_LG' ? 'bg-rose-50 border-rose-200' : 'bg-blue-50 border-blue-200'} rounded-2xl p-3 border`}><div className={`text-[10px] font-black uppercase ${bhGroup === 'CE_LG' ? 'text-rose-800' : 'text-blue-800'}`}>BHMR 2 Năm</div><div className={`text-xl font-black ${bhGroup === 'CE_LG' ? 'text-rose-600' : 'text-blue-600'}`}>{tier.mr2}K</div></div>}
-                                                                {tier.mr3 && <div className={`${bhGroup === 'CE_LG' ? 'bg-rose-50 border-rose-200' : 'bg-blue-50 border-blue-200'} rounded-2xl p-3 border`}><div className={`text-[10px] font-black uppercase ${bhGroup === 'CE_LG' ? 'text-rose-800' : 'text-blue-800'}`}>BHMR 3 Năm</div><div className={`text-xl font-black ${bhGroup === 'CE_LG' ? 'text-rose-600' : 'text-blue-600'}`}>{tier.mr3}K</div></div>}
-                                                                {tier.rv6 && <div className="bg-red-50 rounded-2xl p-3 border border-red-200"><div className="text-[10px] font-black uppercase text-red-800">Rơi Vỡ 6T</div><div className="text-xl font-black text-red-600">{tier.rv6}K</div></div>}
-                                                                {tier.rv12 && <div className="bg-red-50 rounded-2xl p-3 border border-red-200"><div className="text-[10px] font-black uppercase text-red-800">Rơi Vỡ 12T</div><div className="text-xl font-black text-red-600">{tier.rv12}K</div></div>}
+                                                                {tier.d1 && <div className="bg-yellow-50 rounded-2xl p-3 border border-yellow-200"><div className="text-[10px] font-black uppercase text-yellow-800">1 Đổi 1</div><div className="text-xl font-black text-yellow-600">{formatCurrency(tier.d1)}K</div></div>}
+                                                                {tier.mr1 && <div className={`${bhGroup === 'CE_LG' ? 'bg-rose-50 border-rose-200' : 'bg-blue-50 border-blue-200'} rounded-2xl p-3 border`}><div className={`text-[10px] font-black uppercase ${bhGroup === 'CE_LG' ? 'text-rose-800' : 'text-blue-800'}`}>BHMR 1 Năm</div><div className={`text-xl font-black ${bhGroup === 'CE_LG' ? 'text-rose-600' : 'text-blue-600'}`}>{formatCurrency(tier.mr1)}K</div></div>}
+                                                                {tier.mr2 && <div className={`${bhGroup === 'CE_LG' ? 'bg-rose-50 border-rose-200' : 'bg-blue-50 border-blue-200'} rounded-2xl p-3 border`}><div className={`text-[10px] font-black uppercase ${bhGroup === 'CE_LG' ? 'text-rose-800' : 'text-blue-800'}`}>BHMR 2 Năm</div><div className={`text-xl font-black ${bhGroup === 'CE_LG' ? 'text-rose-600' : 'text-blue-600'}`}>{formatCurrency(tier.mr2)}K</div></div>}
+                                                                {tier.mr3 && <div className={`${bhGroup === 'CE_LG' ? 'bg-rose-50 border-rose-200' : 'bg-blue-50 border-blue-200'} rounded-2xl p-3 border`}><div className={`text-[10px] font-black uppercase ${bhGroup === 'CE_LG' ? 'text-rose-800' : 'text-blue-800'}`}>BHMR 3 Năm</div><div className={`text-xl font-black ${bhGroup === 'CE_LG' ? 'text-rose-600' : 'text-blue-600'}`}>{formatCurrency(tier.mr3)}K</div></div>}
+                                                                {tier.rv6 && <div className="bg-red-50 rounded-2xl p-3 border border-red-200"><div className="text-[10px] font-black uppercase text-red-800">Rơi Vỡ 6T</div><div className="text-xl font-black text-red-600">{formatCurrency(tier.rv6)}K</div></div>}
+                                                                {tier.rv12 && <div className="bg-red-50 rounded-2xl p-3 border border-red-200"><div className="text-[10px] font-black uppercase text-red-800">Rơi Vỡ 12T</div><div className="text-xl font-black text-red-600">{formatCurrency(tier.rv12)}K</div></div>}
                                                             </div>
                                                         </div>
                                                     );
                                                 })()}
                                             </>
                                         ) : (
-                                            /* TAB BẢNG FULL (5 BẢNG PHÂN BIỆT HÃNG LG) */
-                                            <div className="space-y-4 fade-in">
+                                            /* TAB BẢNG TỔNG FULL (VẼ LẠI CHÍNH XÁC 6 BẢNG THEO 2 ẢNH GỐC) */
+                                            <div className="space-y-5 fade-in">
                                                 <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
                                                     {[
-                                                        { id: 'ALL', label: 'Tất Cả (5 Bảng)' },
-                                                        { id: 'CE', label: 'CE (Hãng Khác)' },
-                                                        { id: 'LG', label: 'CE Hãng LG' },
-                                                        { id: 'ICT', label: 'Viễn Thông ICT' }
+                                                        { id: 'ALL', label: 'Tất Cả (6 Bảng)' },
+                                                        { id: 'CE', label: 'Nhóm CE (1 Đổi 1 & BHMR)' },
+                                                        { id: 'LG', label: 'Nhóm CE Hãng LG' },
+                                                        { id: 'ICT', label: 'Nhóm ICT (3 Bảng Đầy Đủ)' }
                                                     ].map(f => (
-                                                        <button key={f.id} onClick={() => setBhFullFilter(f.id)} className={`btn-native shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${bhFullFilter === f.id ? (f.id === 'LG' ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-900 text-white border-slate-900') : 'bg-white text-slate-600 border-slate-200'}`}>
+                                                        <button key={f.id} onClick={() => setBhFullFilter(f.id)} className={`btn-native shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${bhFullFilter === f.id ? (f.id === 'LG' ? 'bg-rose-600 text-white border-rose-600' : f.id === 'ICT' ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-900 text-white border-slate-900') : 'bg-white text-slate-600 border-slate-200'}`}>
                                                             {f.label}
                                                         </button>
                                                     ))}
                                                 </div>
 
+                                                {/* BẢNG 1A: NHÓM CE - GIÁ BÁN BH 1 ĐỔI 1 */}
                                                 {(bhFullFilter === 'ALL' || bhFullFilter === 'CE') && (
                                                     <div className="bg-white rounded-2xl border border-yellow-300 shadow-2xs overflow-hidden">
                                                         <div className="bg-yellow-400 text-yellow-950 font-black text-xs px-3 py-2 uppercase">
-                                                            1A. Giá Bán BH 1 Đổi 1 - Thợ ĐMX - Nhóm CE
+                                                            1A. Nhóm CE - Giá Bán BH 1 Đổi 1 - Thợ ĐMX
                                                         </div>
                                                         <div className="overflow-x-auto">
-                                                            <table className="w-full text-[10px] text-center border-collapse min-w-[680px]">
+                                                            <table className="w-full text-[10px] text-center border-collapse min-w-[780px]">
                                                                 <thead className="bg-slate-100 text-slate-700 font-black border-b">
                                                                     <tr>
                                                                         <th className="p-2 border-r bg-orange-100 text-left sticky left-0 z-10">Khung giá SPC</th>
                                                                         <th className="p-2 border-r">Tivi</th>
                                                                         <th className="p-2 border-r">Máy lạnh</th>
-                                                                        <th className="p-2 border-r">Giặt/Sấy/Rửa chén</th>
-                                                                        <th className="p-2 border-r">Tủ lạnh/mát/đông</th>
-                                                                        <th className="p-2 border-r">Lọc nước tủ/bàn</th>
-                                                                        <th className="p-2 border-r">Lọc tổng đầu nguồn</th>
-                                                                        <th className="p-2 border-r">Nóng lạnh</th>
+                                                                        <th className="p-2 border-r">Máy giặt, Máy sấy, Rửa chén</th>
+                                                                        <th className="p-2 border-r">Tủ lạnh, tủ mát, tủ đông</th>
+                                                                        <th className="p-2 border-r">Lọc nước âm tủ / tủ đứng</th>
+                                                                        <th className="p-2 border-r">Máy lọc tổng đầu nguồn</th>
+                                                                        <th className="p-2 border-r">Máy nước nóng lạnh</th>
                                                                         <th className="p-2">Máy nước nóng</th>
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody className="divide-y divide-slate-100 font-bold">
                                                                     {[
-                                                                        { range: "≤ 5.000.000", max: 5000000, mnn: "≤2tr: 90K | 2-4tr: 135K | 4-5tr: 205K" },
-                                                                        { range: "5tr - 10tr", max: 10000000 },
-                                                                        { range: "10tr - 15tr", max: 15000000 },
-                                                                        { range: "15tr - 20tr", max: 20000000 },
-                                                                        { range: "20tr - 25tr", max: 25000000 },
-                                                                        { range: "25tr - 30tr", max: 30000000 },
-                                                                        { range: "30tr - 40tr", max: 40000000 },
-                                                                        { range: "40tr - 50tr", max: 50000000 },
-                                                                        { range: "50tr - 100tr", max: 100000000 },
-                                                                        { range: "100tr - 150tr", max: 150000000 },
-                                                                        { range: "150tr - 200tr", max: 200000000 },
-                                                                        { range: "200tr - 250tr", max: 250000000 },
-                                                                        { range: "250tr - 300tr", max: 300000000 }
+                                                                        { range: "0 - 5.000.000", max: 5000000, mnn: "(0-2tr): 90K | (2-4tr): 135K | (4-5tr): 205K" },
+                                                                        { range: "5tr001 - 10tr", max: 10000000 },
+                                                                        { range: "10tr001 - 15tr", max: 15000000 },
+                                                                        { range: "15tr001 - 20tr", max: 20000000 },
+                                                                        { range: "20tr001 - 25tr", max: 25000000 },
+                                                                        { range: "25tr001 - 30tr", max: 30000000 },
+                                                                        { range: "30tr001 - 40tr", max: 40000000 },
+                                                                        { range: "40tr001 - 50tr", max: 50000000 },
+                                                                        { range: "50tr001 - 100tr", max: 100000000 },
+                                                                        { range: "100tr001 - 150tr", max: 150000000 },
+                                                                        { range: "150tr001 - 200tr", max: 200000000 },
+                                                                        { range: "200tr001 - 250tr", max: 250000000 },
+                                                                        { range: "250tr001 - 300tr", max: 300000000 }
                                                                     ].map((r, i) => {
-                                                                        const getD1 = (cat) => { const f = ceData[cat]?.find(x => x.max === r.max); return f?.d1 ? `${f.d1}K` : '-'; };
+                                                                        const getD1 = (cat) => { const f = ceData[cat]?.find(x => x.max === r.max); return f?.d1 ? `${formatCurrency(f.d1)}K` : '-'; };
                                                                         return (
                                                                             <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}>
                                                                                 <td className="p-2 border-r font-black text-slate-800 text-left sticky left-0 bg-inherit">{r.range}</td>
@@ -2374,21 +2402,22 @@ Cấu trúc:
                                                     </div>
                                                 )}
 
+                                                {/* BẢNG 1B: NHÓM CE - GIÁ BÁN BHMR */}
                                                 {(bhFullFilter === 'ALL' || bhFullFilter === 'CE') && (
                                                     <div className="bg-white rounded-2xl border border-blue-200 shadow-2xs overflow-hidden">
                                                         <div className="bg-blue-600 text-white font-black text-xs px-3 py-2 uppercase">
-                                                            1B. Giá Bán BHMR - Thợ ĐMX - Nhóm CE (Các Hãng Khác - Trừ LG)
+                                                            1B. Nhóm CE - Giá Bán BHMR - Thợ ĐMX (Trừ Hãng LG)
                                                         </div>
                                                         <div className="overflow-x-auto">
-                                                            <table className="w-full text-[10px] text-center border-collapse min-w-[780px]">
+                                                            <table className="w-full text-[10px] text-center border-collapse min-w-[850px]">
                                                                 <thead className="bg-slate-100 text-slate-700 font-black border-b">
                                                                     <tr>
                                                                         <th rowSpan="2" className="p-2 border-r bg-orange-100 text-left sticky left-0 z-10">Khung giá SPC</th>
                                                                         <th colSpan="3" className="p-1.5 border-r bg-blue-50">Tivi</th>
-                                                                        <th colSpan="3" className="p-1.5 border-r bg-cyan-50">Máy lạnh / Nước nóng</th>
-                                                                        <th colSpan="3" className="p-1.5 border-r bg-indigo-50">Máy giặt / Sấy / Rửa chén</th>
-                                                                        <th colSpan="3" className="p-1.5 border-r bg-emerald-50">Tủ lạnh / Mát / Đông</th>
-                                                                        <th colSpan="3" className="p-1.5 bg-amber-50">Máy lọc nước / Nóng lạnh</th>
+                                                                        <th colSpan="3" className="p-1.5 border-r bg-cyan-50">Máy lạnh, Máy nước nóng</th>
+                                                                        <th colSpan="3" className="p-1.5 border-r bg-indigo-50">Máy giặt, Máy sấy, Rửa chén</th>
+                                                                        <th colSpan="3" className="p-1.5 border-r bg-emerald-50">Tủ lạnh, tủ mát, tủ đông</th>
+                                                                        <th colSpan="3" className="p-1.5 bg-amber-50">Máy lọc nước, Máy nước nóng lạnh</th>
                                                                     </tr>
                                                                     <tr className="text-[9px] bg-slate-50">
                                                                         <th className="p-1 border-r">1N</th><th className="p-1 border-r">2N</th><th className="p-1 border-r">3N</th>
@@ -2404,9 +2433,9 @@ Cấu trúc:
                                                                             const f = ceData[cat]?.find(x => x.max === maxVal);
                                                                             return (
                                                                                 <>
-                                                                                    <td className="p-1.5 border-r text-blue-700">{f?.mr1 ? `${f.mr1}K` : '-'}</td>
-                                                                                    <td className="p-1.5 border-r text-blue-700">{f?.mr2 ? `${f.mr2}K` : '-'}</td>
-                                                                                    <td className="p-1.5 border-r text-blue-700">{f?.mr3 ? `${f.mr3}K` : '-'}</td>
+                                                                                    <td className="p-1.5 border-r text-blue-700">{f?.mr1 ? `${formatCurrency(f.mr1)}K` : '-'}</td>
+                                                                                    <td className="p-1.5 border-r text-blue-700">{f?.mr2 ? `${formatCurrency(f.mr2)}K` : '-'}</td>
+                                                                                    <td className="p-1.5 border-r text-blue-700">{f?.mr3 ? `${formatCurrency(f.mr3)}K` : '-'}</td>
                                                                                 </>
                                                                             );
                                                                         };
@@ -2427,6 +2456,7 @@ Cấu trúc:
                                                     </div>
                                                 )}
 
+                                                {/* BẢNG 1C: NHÓM CE HÃNG LG */}
                                                 {(bhFullFilter === 'ALL' || bhFullFilter === 'LG') && (
                                                     <div className="bg-white rounded-2xl border-2 border-rose-500 shadow-sm overflow-hidden">
                                                         <div className="bg-rose-600 text-white font-black text-xs px-3 py-2 uppercase flex items-center justify-between">
@@ -2456,9 +2486,9 @@ Cấu trúc:
                                                                             const f = ceLgData[cat]?.find(x => x.max === maxVal);
                                                                             return (
                                                                                 <>
-                                                                                    <td className="p-1.5 border-r border-rose-100 text-rose-700">{f?.mr1 ? `${f.mr1}K` : '-'}</td>
-                                                                                    <td className="p-1.5 border-r border-rose-100 text-rose-700">{f?.mr2 ? `${f.mr2}K` : '-'}</td>
-                                                                                    <td className="p-1.5 border-r border-rose-100 text-rose-700">{f?.mr3 ? `${f.mr3}K` : '-'}</td>
+                                                                                    <td className="p-1.5 border-r border-rose-100 text-rose-700">{f?.mr1 ? `${formatCurrency(f.mr1)}K` : '-'}</td>
+                                                                                    <td className="p-1.5 border-r border-rose-100 text-rose-700">{f?.mr2 ? `${formatCurrency(f.mr2)}K` : '-'}</td>
+                                                                                    <td className="p-1.5 border-r border-rose-100 text-rose-700">{f?.mr3 ? `${formatCurrency(f.mr3)}K` : '-'}</td>
                                                                                 </>
                                                                             );
                                                                         };
@@ -2478,38 +2508,216 @@ Cấu trúc:
                                                     </div>
                                                 )}
 
+                                                {/* BẢNG 2A: NHÓM ICT - GIÁ BÁN BH 1 ĐỔI 1 - THỢ ĐMX */}
                                                 {(bhFullFilter === 'ALL' || bhFullFilter === 'ICT') && (
-                                                    <div className="bg-white rounded-2xl border border-indigo-200 shadow-2xs overflow-hidden">
-                                                        <div className="bg-indigo-600 text-white font-black text-xs px-3 py-2 uppercase">
-                                                            2A & 2B. Bảng Giá Viễn Thông (ICT) - 1 Đổi 1 / BHMR / Rơi Vỡ
+                                                    <div className="bg-white rounded-2xl border border-yellow-300 shadow-2xs overflow-hidden">
+                                                        <div className="bg-yellow-400 text-yellow-950 font-black text-xs px-3 py-2 uppercase">
+                                                            2A. Nhóm ICT - Giá Bán BH 1 Đổi 1 - Thợ ĐMX
                                                         </div>
                                                         <div className="overflow-x-auto">
-                                                            <table className="w-full text-[10px] text-center border-collapse min-w-[650px]">
+                                                            <table className="w-full text-[10px] text-center border-collapse min-w-[680px]">
                                                                 <thead className="bg-slate-100 text-slate-700 font-black border-b">
                                                                     <tr>
-                                                                        <th className="p-2 border-r text-left sticky left-0 bg-slate-100 z-10">Khung giá SPC</th>
-                                                                        <th className="p-2 border-r">Android (1Đ1 / MR / RV12)</th>
-                                                                        <th className="p-2 border-r">iPhone (1Đ1 / MR / RV12)</th>
-                                                                        <th className="p-2 border-r">Laptop (1Đ1 / MR / RV12)</th>
-                                                                        <th className="p-2">MacBook (1Đ1 / MR / RV12)</th>
+                                                                        <th className="p-2 border-r bg-orange-100 text-left sticky left-0 z-10">Khung giá SPC</th>
+                                                                        <th className="p-2 border-r">Điện thoại Android</th>
+                                                                        <th className="p-2 border-r">Laptop (trừ Apple)</th>
+                                                                        <th className="p-2 border-r">Tablet (trừ Apple)</th>
+                                                                        <th className="p-2 border-r">iPhone</th>
+                                                                        <th className="p-2 border-r">MacBook</th>
+                                                                        <th className="p-2 border-r">iPad</th>
+                                                                        <th className="p-2">AppleWatch</th>
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody className="divide-y divide-slate-100 font-bold">
-                                                                    {[3000000, 5000000, 7000000, 10000000, 15000000, 20000000, 25000000, 30000000, 40000000, 50000000, 80000000].map((maxVal, i) => {
-                                                                        const fmtIct = (cat) => {
-                                                                            const f = ictData[cat]?.find(x => x.max === maxVal);
-                                                                            return f ? `${f.d1}K / ${f.mr1}K / ${f.rv12}K` : '-';
-                                                                        };
+                                                                    {[
+                                                                        { label: "0 - 3tr", max: 3000000 },
+                                                                        { label: "3tr - 5tr", max: 5000000 },
+                                                                        { label: "5tr - 7tr", max: 7000000 },
+                                                                        { label: "7tr - 10tr", max: 10000000 },
+                                                                        { label: "10tr - 15tr", max: 15000000 },
+                                                                        { label: "15tr - 20tr", max: 20000000 },
+                                                                        { label: "20tr - 25tr", max: 25000000 },
+                                                                        { label: "25tr - 30tr", max: 30000000 },
+                                                                        { label: "30tr - 40tr", max: 40000000 },
+                                                                        { label: "40tr - 50tr", max: 50000000 },
+                                                                        { label: "50tr - 80tr", max: 80000000 },
+                                                                        { label: "80tr - 110tr", max: 110000000 }
+                                                                    ].map((r, i) => {
+                                                                        const cell = (cat) => { const f = ictData[cat]?.find(x => x.max === r.max); return f?.d1 ? `${formatCurrency(f.d1)}K` : '-'; };
                                                                         return (
                                                                             <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}>
-                                                                                <td className="p-2 border-r font-black text-slate-800 text-left sticky left-0 bg-inherit">≤ {maxVal / 1000000} Tr</td>
-                                                                                <td className="p-2 border-r text-indigo-700">{fmtIct("Điện thoại Android")}</td>
-                                                                                <td className="p-2 border-r text-indigo-700">{fmtIct("iPhone")}</td>
-                                                                                <td className="p-2 border-r text-indigo-700">{fmtIct("Laptop (trừ Apple)")}</td>
-                                                                                <td className="p-2 text-indigo-700">{fmtIct("MacBook")}</td>
+                                                                                <td className="p-2 border-r font-black text-slate-800 text-left sticky left-0 bg-inherit">{r.label}</td>
+                                                                                <td className="p-2 border-r text-amber-700">{cell("Điện thoại Android")}</td>
+                                                                                <td className="p-2 border-r text-amber-700">{cell("Laptop (trừ Apple)")}</td>
+                                                                                <td className="p-2 border-r text-amber-700">{cell("Tablet (trừ Apple)")}</td>
+                                                                                <td className="p-2 border-r text-red-600">{cell("iPhone")}</td>
+                                                                                <td className="p-2 border-r text-amber-700">{cell("MacBook")}</td>
+                                                                                <td className="p-2 border-r text-amber-700">{cell("iPad")}</td>
+                                                                                <td className="p-2 text-amber-700">{cell("AppleWatch")}</td>
                                                                             </tr>
                                                                         );
                                                                     })}
+                                                                    <tr className="bg-amber-50/90 font-black">
+                                                                        <td className="p-2 border-r text-red-700 text-left sticky left-0 bg-amber-50">IP18 Pro/ Pro Max</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-red-600">480K</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 text-slate-400">-</td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* BẢNG 2B: NHÓM ICT - GIÁ BÁN BHMR - THỢ ĐMX */}
+                                                {(bhFullFilter === 'ALL' || bhFullFilter === 'ICT') && (
+                                                    <div className="bg-white rounded-2xl border border-blue-200 shadow-2xs overflow-hidden">
+                                                        <div className="bg-blue-600 text-white font-black text-xs px-3 py-2 uppercase">
+                                                            2B. Nhóm ICT - Giá Bán BHMR - Thợ ĐMX
+                                                        </div>
+                                                        <div className="overflow-x-auto">
+                                                            <table className="w-full text-[10px] text-center border-collapse min-w-[680px]">
+                                                                <thead className="bg-slate-100 text-slate-700 font-black border-b">
+                                                                    <tr>
+                                                                        <th className="p-2 border-r bg-orange-100 text-left sticky left-0 z-10">Khung giá SPC</th>
+                                                                        <th className="p-2 border-r">Điện thoại Android</th>
+                                                                        <th className="p-2 border-r">Laptop (trừ Apple)</th>
+                                                                        <th className="p-2 border-r">Tablet (trừ Apple)</th>
+                                                                        <th className="p-2 border-r">iPhone</th>
+                                                                        <th className="p-2 border-r">MacBook</th>
+                                                                        <th className="p-2 border-r">iPad</th>
+                                                                        <th className="p-2">AppleWatch</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody className="divide-y divide-slate-100 font-bold">
+                                                                    {[
+                                                                        { label: "0 - 3tr", max: 3000000 },
+                                                                        { label: "3tr - 5tr", max: 5000000 },
+                                                                        { label: "5tr - 7tr", max: 7000000 },
+                                                                        { label: "7tr - 10tr", max: 10000000 },
+                                                                        { label: "10tr - 15tr", max: 15000000 },
+                                                                        { label: "15tr - 20tr", max: 20000000 },
+                                                                        { label: "20tr - 25tr", max: 25000000 },
+                                                                        { label: "25tr - 30tr", max: 30000000 },
+                                                                        { label: "30tr - 40tr", max: 40000000 },
+                                                                        { label: "40tr - 50tr", max: 50000000 },
+                                                                        { label: "50tr - 80tr", max: 80000000 },
+                                                                        { label: "80tr - 110tr", max: 110000000 }
+                                                                    ].map((r, i) => {
+                                                                        const cell = (cat) => { const f = ictData[cat]?.find(x => x.max === r.max); return f?.mr1 ? `${formatCurrency(f.mr1)}K` : '-'; };
+                                                                        return (
+                                                                            <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}>
+                                                                                <td className="p-2 border-r font-black text-slate-800 text-left sticky left-0 bg-inherit">{r.label}</td>
+                                                                                <td className="p-2 border-r text-blue-700">{cell("Điện thoại Android")}</td>
+                                                                                <td className="p-2 border-r text-blue-700">{cell("Laptop (trừ Apple)")}</td>
+                                                                                <td className="p-2 border-r text-blue-700">{cell("Tablet (trừ Apple)")}</td>
+                                                                                <td className="p-2 border-r text-red-600">{cell("iPhone")}</td>
+                                                                                <td className="p-2 border-r text-blue-700">{cell("MacBook")}</td>
+                                                                                <td className="p-2 border-r text-blue-700">{cell("iPad")}</td>
+                                                                                <td className="p-2 text-blue-700">{cell("AppleWatch")}</td>
+                                                                            </tr>
+                                                                        );
+                                                                    })}
+                                                                    <tr className="bg-blue-50/90 font-black">
+                                                                        <td className="p-2 border-r text-red-700 text-left sticky left-0 bg-blue-50">IP18 Pro/ Pro Max</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-red-600">575K</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 text-slate-400">-</td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* BẢNG 2C: GIÁ BÁN SỬA CHỮA RƠI VỠ - THỢ ĐMX - NHÓM ICT */}
+                                                {(bhFullFilter === 'ALL' || bhFullFilter === 'ICT') && (
+                                                    <div className="bg-white rounded-2xl border border-red-200 shadow-2xs overflow-hidden">
+                                                        <div className="bg-red-600 text-white font-black text-xs px-3 py-2 uppercase">
+                                                            2C. Giá Bán Sửa Chữa Rơi Vỡ (6 Tháng & 12 Tháng) - Nhóm ICT
+                                                        </div>
+                                                        <div className="overflow-x-auto">
+                                                            <table className="w-full text-[10px] text-center border-collapse min-w-[920px]">
+                                                                <thead className="bg-slate-100 text-slate-700 font-black border-b">
+                                                                    <tr>
+                                                                        <th rowSpan="2" className="p-2 border-r bg-orange-100 text-left sticky left-0 z-10">Khung giá SPC</th>
+                                                                        <th colSpan="2" className="p-1.5 border-r bg-slate-50">Android</th>
+                                                                        <th colSpan="2" className="p-1.5 border-r bg-blue-50">Laptop (trừ Apple)</th>
+                                                                        <th colSpan="2" className="p-1.5 border-r bg-slate-50">Tablet (trừ Apple)</th>
+                                                                        <th colSpan="2" className="p-1.5 border-r bg-rose-50">iPhone</th>
+                                                                        <th colSpan="2" className="p-1.5 border-r bg-slate-50">MacBook</th>
+                                                                        <th colSpan="2" className="p-1.5 border-r bg-blue-50">iPad</th>
+                                                                        <th colSpan="2" className="p-1.5 bg-amber-50">AppleWatch</th>
+                                                                    </tr>
+                                                                    <tr className="text-[9px] bg-orange-50/70">
+                                                                        <th className="p-1 border-r">6T</th><th className="p-1 border-r">12T</th>
+                                                                        <th className="p-1 border-r">6T</th><th className="p-1 border-r">12T</th>
+                                                                        <th className="p-1 border-r">6T</th><th className="p-1 border-r">12T</th>
+                                                                        <th className="p-1 border-r">6T</th><th className="p-1 border-r">12T</th>
+                                                                        <th className="p-1 border-r">6T</th><th className="p-1 border-r">12T</th>
+                                                                        <th className="p-1 border-r">6T</th><th className="p-1 border-r">12T</th>
+                                                                        <th className="p-1 border-r">6T</th><th className="p-1">12T</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody className="divide-y divide-slate-100 font-bold">
+                                                                    {[
+                                                                        { label: "0 - 3tr", max: 3000000 },
+                                                                        { label: "3tr - 5tr", max: 5000000 },
+                                                                        { label: "5tr - 7tr", max: 7000000 },
+                                                                        { label: "7tr - 10tr", max: 10000000 },
+                                                                        { label: "10tr - 15tr", max: 15000000 },
+                                                                        { label: "15tr - 20tr", max: 20000000 },
+                                                                        { label: "20tr - 25tr", max: 25000000 },
+                                                                        { label: "25tr - 30tr", max: 30000000 },
+                                                                        { label: "30tr - 40tr", max: 40000000 },
+                                                                        { label: "40tr - 50tr", max: 50000000 },
+                                                                        { label: "50tr - 80tr", max: 80000000 },
+                                                                        { label: "80tr - 110tr", max: 110000000 }
+                                                                    ].map((r, i) => {
+                                                                        const renderRv = (cat) => {
+                                                                            const f = ictData[cat]?.find(x => x.max === r.max);
+                                                                            return (
+                                                                                <>
+                                                                                    <td className="p-1.5 border-r text-slate-700">{f?.rv6 ? `${formatCurrency(f.rv6)}K` : '-'}</td>
+                                                                                    <td className="p-1.5 border-r text-red-600">{f?.rv12 ? `${formatCurrency(f.rv12)}K` : '-'}</td>
+                                                                                </>
+                                                                            );
+                                                                        };
+                                                                        return (
+                                                                            <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}>
+                                                                                <td className="p-2 border-r font-black text-slate-800 text-left sticky left-0 bg-inherit">{r.label}</td>
+                                                                                {renderRv("Điện thoại Android")}
+                                                                                {renderRv("Laptop (trừ Apple)")}
+                                                                                {renderRv("Tablet (trừ Apple)")}
+                                                                                {renderRv("iPhone")}
+                                                                                {renderRv("MacBook")}
+                                                                                {renderRv("iPad")}
+                                                                                {renderRv("AppleWatch")}
+                                                                            </tr>
+                                                                        );
+                                                                    })}
+                                                                    <tr className="bg-red-50/80 font-black">
+                                                                        <td className="p-2 border-r text-red-700 text-left sticky left-0 bg-red-50">IP18 Pro/ Pro Max</td>
+                                                                        <td colSpan="6" className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-red-600">1.775K</td>
+                                                                        <td colSpan="6" className="p-2 text-slate-400">-</td>
+                                                                    </tr>
+                                                                    <tr className="bg-red-50/80 font-black">
+                                                                        <td className="p-2 border-r text-red-700 text-left sticky left-0 bg-red-50">IP Duo</td>
+                                                                        <td colSpan="6" className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-slate-400">-</td>
+                                                                        <td className="p-2 border-r text-red-600">3.220K</td>
+                                                                        <td colSpan="6" className="p-2 text-slate-400">-</td>
+                                                                    </tr>
                                                                 </tbody>
                                                             </table>
                                                         </div>
@@ -3943,7 +4151,7 @@ Cấu trúc:
                                                 )}
                                             </div>
 
-                                            {/* BẢNG TÍNH TRẢ GÓP 0% NHANH (0Đ & TRẢ TRƯỚC 30%) */}
+                                            {/* BẢNG TÍNH TRẢ GÓP 0% NHANH */}
                                             <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-2">
                                                 <div className="text-[10px] font-black uppercase text-emerald-800">
                                                     <i className="fa-solid fa-calculator mr-1"></i> Ước Tính Trả Chậm 0% (Giá Gốc {formatCurrency(parseCurrency(advisorPrice))}đ)
@@ -3995,11 +4203,11 @@ Cấu trúc:
                                                     <div className="text-[11px] text-slate-500 italic">Ngành hàng này không áp dụng bảng phí BH mở rộng.</div>
                                                 ) : (
                                                     <div className="grid grid-cols-2 gap-2">
-                                                        {advisorResults.bhTier.d1 && <div className="bg-white p-2.5 rounded-xl border border-yellow-200"><div className="text-[9px] font-black text-yellow-800 uppercase">1 Đổi 1</div><div className="text-base font-black text-yellow-600">{advisorResults.bhTier.d1}K</div></div>}
-                                                        {advisorResults.bhTier.mr1 && <div className="bg-white p-2.5 rounded-xl border border-blue-200"><div className="text-[9px] font-black text-blue-800 uppercase">BHMR 1 Năm</div><div className="text-base font-black text-blue-600">{advisorResults.bhTier.mr1}K</div></div>}
-                                                        {advisorResults.bhTier.mr2 && <div className="bg-white p-2.5 rounded-xl border border-blue-200"><div className="text-[9px] font-black text-blue-800 uppercase">BHMR 2 Năm</div><div className="text-base font-black text-blue-600">{advisorResults.bhTier.mr2}K</div></div>}
-                                                        {advisorResults.bhTier.mr3 && <div className="bg-white p-2.5 rounded-xl border border-blue-200"><div className="text-[9px] font-black text-blue-800 uppercase">BHMR 3 Năm</div><div className="text-base font-black text-blue-600">{advisorResults.bhTier.mr3}K</div></div>}
-                                                        {advisorResults.bhTier.rv12 && <div className="bg-white p-2.5 rounded-xl border border-red-200"><div className="text-[9px] font-black text-red-800 uppercase">Rơi Vỡ 12T</div><div className="text-base font-black text-red-600">{advisorResults.bhTier.rv12}K</div></div>}
+                                                        {advisorResults.bhTier.d1 && <div className="bg-white p-2.5 rounded-xl border border-yellow-200"><div className="text-[9px] font-black text-yellow-800 uppercase">1 Đổi 1</div><div className="text-base font-black text-yellow-600">{formatCurrency(advisorResults.bhTier.d1)}K</div></div>}
+                                                        {advisorResults.bhTier.mr1 && <div className="bg-white p-2.5 rounded-xl border border-blue-200"><div className="text-[9px] font-black text-blue-800 uppercase">BHMR 1 Năm</div><div className="text-base font-black text-blue-600">{formatCurrency(advisorResults.bhTier.mr1)}K</div></div>}
+                                                        {advisorResults.bhTier.mr2 && <div className="bg-white p-2.5 rounded-xl border border-blue-200"><div className="text-[9px] font-black text-blue-800 uppercase">BHMR 2 Năm</div><div className="text-base font-black text-blue-600">{formatCurrency(advisorResults.bhTier.mr2)}K</div></div>}
+                                                        {advisorResults.bhTier.mr3 && <div className="bg-white p-2.5 rounded-xl border border-blue-200"><div className="text-[9px] font-black text-blue-800 uppercase">BHMR 3 Năm</div><div className="text-base font-black text-blue-600">{formatCurrency(advisorResults.bhTier.mr3)}K</div></div>}
+                                                        {advisorResults.bhTier.rv12 && <div className="bg-white p-2.5 rounded-xl border border-red-200"><div className="text-[9px] font-black text-red-800 uppercase">Rơi Vỡ 12T</div><div className="text-base font-black text-red-600">{formatCurrency(advisorResults.bhTier.rv12)}K</div></div>}
                                                     </div>
                                                 )}
                                             </div>

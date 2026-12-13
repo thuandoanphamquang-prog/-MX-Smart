@@ -17,14 +17,14 @@
     
     <title>Trợ lý ĐMX - CRM, Sổ Tay & Đổ Số Pro</title>
 
-    <!-- TỐI ƯU KẾT NỐI MẠNG SỚM (DNS PREFETCH & PRECONNECT) -->
+    <!-- TỐI ƯU KẾT NỐI MẠNG SỚM -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <!-- THƯ VIỆN LÕI (ĐÃ LOẠI BỎ BABEL STANDALONE ĐỂ KHỞI ĐỘNG NHANH GẤP 8 LẦN) -->
+    <!-- THƯ VIỆN LÕI ZERO-BABEL -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -62,12 +62,8 @@
         input, textarea, select { user-select: text !important; -webkit-user-select: text !important; font-variant-numeric: tabular-nums; font-size: 16px !important; }
         @media (min-width: 640px) { input, textarea, select { font-size: 14px !important; } }
 
-        /* Tắt backdrop-blur nặng GPU trên mobile để cuộn 120Hz siêu mượt */
-        .backdrop-blur-md, .backdrop-blur-xs { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-
         .dark-theme { background-color: #060911 !important; color: #f8fafc !important; }
         .dark-theme .bg-white { background-color: #0f172a !important; color: #f8fafc !important; }
-        .dark-theme .bg-white\/95 { background-color: #0f172a !important; }
         .dark-theme .bg-slate-50 { background-color: #090e1a !important; }
         .dark-theme .bg-slate-100 { background-color: #1e293b !important; }
         .dark-theme .bg-slate-200\/80 { background-color: #1e293b !important; }
@@ -88,17 +84,15 @@
     </script>
 </head>
 <body>
-    <!-- MÀN HÌNH KHỞI ĐỘNG TỨC THÌ (0.05s) -->
     <div id="root">
         <div id="initial-splash" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f1f5f9;font-family:Inter,sans-serif;">
             <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=4" alt="Trợ lý ĐMX" style="width:64px;height:64px;border-radius:18px;box-shadow:0 8px 20px rgba(37,99,235,0.2);margin-bottom:12px;">
-            <div style="font-weight:900;font-size:15px;color:#0f172a;letter-spacing:-0.02em;">TRỢ LÝ ĐMX HYPER-SPEED</div>
-            <div style="font-size:11px;color:#64748b;margin-top:4px;">Khởi động tức thì 0.1s...</div>
+            <div style="font-weight:900;font-size:15px;color:#0f172a;letter-spacing:-0.02em;">TRỢ LÝ ĐMX PRO</div>
+            <div style="font-size:11px;color:#64748b;margin-top:4px;">Khởi động tức thì 120Hz...</div>
         </div>
     </div>
 
     <script>
-        // BỘ TỰ CỨU HỘ CHỐNG KẸT MÀN HÌNH CHỜ (WATCHDOG)
         window.addEventListener('error', function(e) {
             const root = document.getElementById('root');
             if (root && document.getElementById('initial-splash')) {
@@ -113,7 +107,7 @@
         const { useState, useEffect, useMemo, useRef, useCallback } = React;
         const h = React.createElement;
 
-        const APP_VERSION = "v9.0 Hyper-Speed";
+        const APP_VERSION = "v9.3 Real-Life Polish";
         const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzab-OMZStAsoXJxFKcwmEreCd6hvXdvT5nKprZWWTf_60WhGFFCNsPllNR-Xj5H0nO/exec";
         const DEFAULT_GITHUB_PAGES_URL = "https://thuandoanphamquang-prog.github.io/-MX-Smart/";
         const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6IQ333rHCI004IsrYaaTw9kYVt7nQ7C7dsJ3FYpFQnbMw";
@@ -565,7 +559,6 @@
             const todayStr = new Date().toLocaleDateString('en-CA');
             const [activeScreen, setActiveScreen] = useState('care');
             const [isFabOpen, setIsFabOpen] = useState(false);
-            const [globalSearch, setGlobalSearch] = useState('');
             const [toast, setToast] = useState({ show: false, msg: "" });
             const [isOnline, setIsOnline] = useState(navigator.onLine);
 
@@ -594,28 +587,6 @@
                 const metaTheme = document.querySelector('meta[name="theme-color"]');
                 if (metaTheme) metaTheme.setAttribute('content', darkMode ? '#0f172a' : '#ffffff');
             }, [darkMode]);
-
-            const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
-            const [isStandaloneApp, setIsStandaloneApp] = useState(false);
-            const [showInstallGuideModal, setShowInstallGuideModal] = useState(false);
-
-            useEffect(() => {
-                const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-                setIsStandaloneApp(standalone);
-                const handler = (e) => { e.preventDefault(); setDeferredInstallPrompt(e); };
-                window.addEventListener('beforeinstallprompt', handler);
-                window.addEventListener('appinstalled', () => { setDeferredInstallPrompt(null); setIsStandaloneApp(true); showToast("Đã cài đặt ứng dụng!"); });
-                return () => window.removeEventListener('beforeinstallprompt', handler);
-            }, []);
-
-            const handleInstallAppClick = async () => {
-                triggerHaptic();
-                if (deferredInstallPrompt) {
-                    deferredInstallPrompt.prompt();
-                    const { outcome } = await deferredInstallPrompt.userChoice;
-                    if (outcome === 'accepted') setDeferredInstallPrompt(null);
-                } else setShowInstallGuideModal(true);
-            };
 
             const showToast = (msg) => {
                 setToast({ show: true, msg });
@@ -662,7 +633,6 @@
             };
 
             const [assistTab, setAssistTab] = useState('bhtho');
-            const [tlView, setTlView] = useState('nhanh');
             const [tlBrand, setTlBrand] = useState('Hòa Phát');
             const [tlPack, setTlPack] = useState('Gói 1 (6-12-20-26)');
             const handleBrandChange = (brand) => {
@@ -676,7 +646,6 @@
             const [bhGroup, setBhGroup] = useState('CE');
             const [bhPrice, setBhPrice] = useState('');
             const [bhCat, setBhCat] = useState('Tivi');
-            const [bhFullFilter, setBhFullFilter] = useState('ALL');
 
             const [showAdvisorModal, setShowAdvisorModal] = useState(false);
             const [advisorPrice, setAdvisorPrice] = useState('');
@@ -691,10 +660,8 @@
                 } catch (e) { return pmhDataInit; }
             });
             const [pmhSearch, setPmhSearch] = useState('');
-            const [pmhCat, setPmhCat] = useState('Tất cả');
             const [showImportPmh, setShowImportPmh] = useState(false);
             const [importPmhInput, setImportPmhInput] = useState('');
-            const [pmhOverwriteMode, setPmhOverwriteMode] = useState(true);
             const [pmhAiFilterRule, setPmhAiFilterRule] = useState(() => localStorage.getItem('dmx_pmh_ai_filter_rule') || 'Bỏ qua các PMH đã hết lượt / số lượng bằng 0 hoặc đã hết hạn sử dụng.');
             const [showAddPmhModal, setShowAddPmhModal] = useState(false);
             const [newPmhInput, setNewPmhInput] = useState({ group: 'Đặc Biệt', value: '', condition: '', qty: 1, expiry: '' });
@@ -735,11 +702,20 @@
             const [crmContacts, setCrmContacts] = useState([]);
             const setCrmTab = setActiveScreen;
 
+            // TỐI ƯU HIỆU NĂNG O(1) BẰNG MAP THAY VÌ LỌC LỒNG NHAU
             const activeCustomers = useMemo(() => crmCustomers.filter(c => !c.deletedAt), [crmCustomers]);
             const deletedCustomers = useMemo(() => crmCustomers.filter(c => c.deletedAt), [crmCustomers]);
             const activeCustomerIds = useMemo(() => new Set(activeCustomers.map(c => c.id)), [activeCustomers]);
             const activeOrders = useMemo(() => crmOrders.filter(o => !o.deletedAt && activeCustomerIds.has(o.customerId)), [crmOrders, activeCustomerIds]);
-            const deletedOrders = useMemo(() => crmOrders.filter(o => o.deletedAt), [crmOrders]);
+
+            const ordersByCustomerMap = useMemo(() => {
+                const map = new Map();
+                activeOrders.forEach(o => {
+                    if (!map.has(o.customerId)) map.set(o.customerId, []);
+                    map.get(o.customerId).push(o);
+                });
+                return map;
+            }, [activeOrders]);
 
             const [profileFilter, setProfileFilter] = useState('ALL');
             const [visibleProfileCount, setVisibleProfileCount] = useState(20);
@@ -775,35 +751,25 @@
                 salutation: 'Anh', customSalutation: '', name: '', phone: '', address: '', dob: '', companyName: '', taxCode: '', companyAddress: '', tags: [], privateNote: ''
             });
             const [needsInvoice, setNeedsInvoice] = useState(false);
-            const [duplicateWarning, setDuplicateWarning] = useState(null);
 
             const [confirmModal, setConfirmModal] = useState({ isOpen: false, message: '', onConfirm: null });
             const requestConfirm = (message, actionFn) => setConfirmModal({ isOpen: true, message, onConfirm: actionFn });
             const closeConfirm = () => setConfirmModal({ isOpen: false, message: '', onConfirm: null });
 
-            const [editOrderCodeModal, setEditOrderCodeModal] = useState({ isOpen: false, customerId: '', oldCode: '', newCode: '' });
             const [editingOrderModal, setEditingOrderModal] = useState({ isOpen: false, order: null });
-            const [voucherModal, setVoucherModal] = useState({ isOpen: false, customer: null, form: { id: '', code: '', discount: '', expiryDate: '', note: '' } });
-
-            const [contactForm, setContactForm] = useState({ name: '', phone: '', department: '' });
-            const [editingContactId, setEditingContactId] = useState(null);
-            const [catalogForm, setCatalogForm] = useState({ name: '', warrantyType: 'years', warrantyDuration: '1', exchangeValue: '30', exchangeUnit: 'days' });
-            const [editingCatalogId, setEditingCatalogId] = useState(null);
-            const [trashSubTab, setTrashSubTab] = useState('customers');
-
             const [showJsonModal, setShowJsonModal] = useState(false);
             const [jsonInputText, setJsonInputText] = useState('');
+            const [showRawJsonEditor, setShowRawJsonEditor] = useState(false);
 
-            const [orderCustomerMode, setOrderCustomerMode] = useState('old');
-            const [newOrderCustomer, setNewOrderCustomer] = useState({ salutation: 'Anh', name: '', phone: '', address: '', dob: '' });
+            const [showAddContactModal, setShowAddContactModal] = useState(false);
+            const [newContactForm, setNewContactForm] = useState({ name: '', phone: '', role: 'Kỹ thuật / Lắp đặt' });
+
             const [orderForm, setOrderForm] = useState({
                 customerId: '', orderCode: generateOrderCode(), purchaseDate: todayStr, deliveryDate: todayStr,
-                products: [{ id: 'p_1', productGroup: '', productCondition: 'new', warrantyType: 'years', warrantyDuration: '1', warrantyEndDate: '', exchangeValue: '30', exchangeUnit: 'days', note: '' }]
+                products: [{ id: 'p_1', productGroup: '', productCondition: 'new', warrantyMonths: 12, note: '' }]
             });
 
-            const [currentMonth, setCurrentMonth] = useState(new Date());
             const [selectedDateStr, setSelectedDateStr] = useState(todayStr);
-            const [newNoteText, setNewNoteText] = useState('');
             const [crmSearch, setCrmSearch] = useState('');
 
             useEffect(() => {
@@ -812,14 +778,12 @@
                     if (zoomedQrModal.isOpen) { setZoomedQrModal(prev => ({ ...prev, isOpen: false })); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showAdvisorModal) { setShowAdvisorModal(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showPolicyModal) { setShowPolicyModal(false); window.history.pushState({ page: 'app' }, ''); return; }
-                    if (showInstallGuideModal) { setShowInstallGuideModal(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showBulkQrModal) { setShowBulkQrModal(false); window.history.pushState({ page: 'app' }, ''); return; }
+                    if (showAddContactModal) { setShowAddContactModal(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (editingOrderModal.isOpen) { setEditingOrderModal({ isOpen: false, order: null }); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showCloudModal) { setShowCloudModal(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showJsonModal) { setShowJsonModal(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (isFabOpen) { setIsFabOpen(false); window.history.pushState({ page: 'app' }, ''); return; }
-                    if (voucherModal.isOpen) { setVoucherModal(prev => ({ ...prev, isOpen: false })); window.history.pushState({ page: 'app' }, ''); return; }
-                    if (editOrderCodeModal.isOpen) { setEditOrderCodeModal(prev => ({ ...prev, isOpen: false })); window.history.pushState({ page: 'app' }, ''); return; }
                     if (confirmModal.isOpen) { closeConfirm(); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showAddPmhModal) { setShowAddPmhModal(false); window.history.pushState({ page: 'app' }, ''); return; }
                     if (showImportPmh) { setShowImportPmh(false); window.history.pushState({ page: 'app' }, ''); return; }
@@ -831,7 +795,7 @@
                 };
                 window.addEventListener('popstate', handlePopState);
                 return () => window.removeEventListener('popstate', handlePopState);
-            }, [zoomedQrModal.isOpen, showAdvisorModal, showPolicyModal, showInstallGuideModal, showBulkQrModal, editingOrderModal.isOpen, showCloudModal, showJsonModal, isFabOpen, voucherModal.isOpen, editOrderCodeModal.isOpen, confirmModal.isOpen, showAddPmhModal, showImportPmh, showAddQr, activeScreen]);
+            }, [zoomedQrModal.isOpen, showAdvisorModal, showPolicyModal, showBulkQrModal, showAddContactModal, editingOrderModal.isOpen, showCloudModal, showJsonModal, isFabOpen, confirmModal.isOpen, showAddPmhModal, showImportPmh, showAddQr, activeScreen]);
 
             const syncProductsToCatalog = async (newItemsList, currentCatalogList = crmCatalog) => {
                 if (!Array.isArray(newItemsList) || newItemsList.length === 0) return currentCatalogList;
@@ -953,7 +917,7 @@ Cấu trúc:
                     const cleanedJson = jsonMatch ? jsonMatch[0].trim() : rawText.trim().replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '');
                     JSON.parse(cleanedJson);
                     triggerHaptic();
-                    showToast("AI đã trích xuất JSON thành công!");
+                    showToast("AI đã trích xuất thông tin hóa đơn!");
                     return cleanedJson;
                 } catch (err) {
                     showToast("Lỗi AI: " + err.message);
@@ -963,6 +927,15 @@ Cấu trúc:
                     setAiScanStatusText('');
                 }
             };
+
+            const parsedAiPreview = useMemo(() => {
+                if (!jsonInputText.trim()) return null;
+                try {
+                    const cleaned = jsonInputText.trim().replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '');
+                    const arr = JSON.parse(cleaned);
+                    return Array.isArray(arr) && arr.length > 0 ? arr : null;
+                } catch (e) { return null; }
+            }, [jsonInputText]);
 
             const handleTestGeminiKey = async () => {
                 const k = (tempGeminiKey || '').trim();
@@ -1101,7 +1074,7 @@ Cấu trúc:
             const saveCrmContacts = async (data) => { setCrmContacts(data); await localforage.setItem('super_crm_contacts_v4', data); triggerAutoPush({ contacts: data }); };
 
             const handleProcessJsonImport = async () => {
-                if (!jsonInputText.trim()) return showToast("Vui lòng dán chuỗi JSON hoặc chọn ảnh để AI lấy!");
+                if (!jsonInputText.trim()) return showToast("Vui lòng chọn ảnh để AI đọc hoặc dán JSON!");
                 try {
                     let cleaned = jsonInputText.trim().replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '');
                     const data = JSON.parse(cleaned);
@@ -1160,7 +1133,7 @@ Cấu trúc:
                     await saveCrmCustomers(currentCustomers);
                     await saveCrmOrders(currentOrders);
                     await syncProductsToCatalog(catalogToSync);
-                    setShowJsonModal(false); setJsonInputText(''); setCrmTab('profiles');
+                    setShowJsonModal(false); setJsonInputText(''); setShowRawJsonEditor(false); setCrmTab('profiles');
                     showToast(`Đã lưu +${newCusCount} khách, +${newOrdCount} SP & cập nhật Kho!`);
                 } catch (err) { showToast("Lỗi định dạng JSON: " + err.message); }
             };
@@ -1193,14 +1166,6 @@ Cấu trúc:
                 } catch (e) { showToast("Lỗi nạp dữ liệu mẫu!"); }
             };
 
-            const handleResetAllDataToZero = () => {
-                requestConfirm("Xóa SẠCH toàn bộ Khách hàng & Đơn hàng về 0 trên cả máy lẫn Google Sheet?", async () => {
-                    await saveCrmCustomers([]); await saveCrmOrders([]);
-                    if (gasUrl) await pushDataToCloud({ customers: [], orders: [] }, false);
-                    closeConfirm(); showToast("Đã làm sạch toàn bộ dữ liệu về 0!");
-                });
-            };
-
             const buildMergedWarrantyMessage = (customer, ordersList) => {
                 let sal = customer.salutation || 'Anh';
                 if (sal === 'tùy chỉnh') sal = customer.customSalutation || 'Khách';
@@ -1225,10 +1190,12 @@ Cấu trúc:
 
             const generateCareTasks = useCallback(() => {
                 const rawTasksByDate = {};
+                const cusMap = new Map(activeCustomers.map(c => [c.id, c]));
+
                 activeOrders.forEach(o => {
                     const start = o.deliveryDate || o.purchaseDate;
                     if (!start) return;
-                    const cus = activeCustomers.find(c => c.id === o.customerId);
+                    const cus = cusMap.get(o.customerId);
                     if (!cus) return;
                     let salutation = cus.salutation || 'Anh';
                     if (salutation === 'tùy chỉnh') salutation = cus.customSalutation || 'Khách';
@@ -1343,7 +1310,7 @@ Cấu trúc:
                 const curMonth = now.getMonth() + 1;
 
                 return activeCustomers.filter(c => {
-                    const cOrders = activeOrders.filter(o => o.customerId === c.id);
+                    const cOrders = ordersByCustomerMap.get(c.id) || [];
                     const cusMatch = removeAccents(c.name + ' ' + c.phone + ' ' + c.address).includes(q);
                     const ordMatch = cOrders.some(o => removeAccents(o.productGroup + ' ' + o.orderCode).includes(q));
                     if (!cusMatch && !ordMatch) return false;
@@ -1355,7 +1322,7 @@ Cấu trúc:
                     if (profileFilter === 'VIP') return cOrders.length >= 2;
                     return true;
                 });
-            }, [activeCustomers, activeOrders, crmSearch, profileFilter]);
+            }, [activeCustomers, ordersByCustomerMap, crmSearch, profileFilter]);
 
             const advisorResults = useMemo(() => {
                 const numPrice = parseCurrency(advisorPrice);
@@ -1406,7 +1373,7 @@ Cấu trúc:
                 try {
                     let csvContent = "Mã KH,Danh xưng,Tên KH,Số điện thoại,Địa chỉ,Tổng SP,Đã gửi CSBH\n";
                     activeCustomers.forEach(c => {
-                        const cOrders = activeOrders.filter(o => o.customerId === c.id);
+                        const cOrders = ordersByCustomerMap.get(c.id) || [];
                         csvContent += [c.id, c.salutation || 'Anh', (c.name || '').replace(/,/g, "-"), c.phone || '', (c.address || '').replace(/,/g, "-"), cOrders.length, c.csbhSent ? 'Đã gửi' : 'Chưa gửi'].join(",") + "\n";
                     });
                     const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1418,57 +1385,81 @@ Cấu trúc:
             };
 
             const handleBackup = () => {
-                const backupData = { customers: crmCustomers, orders: crmOrders, notes: crmNotes, catalog: crmCatalog, contacts: crmContacts, pmhData, qrList, qrImages, warrantyPolicies, exportDate: new Date().toISOString() };
+                const dosoRaw = localStorage.getItem('thi_dua_t11_thuan_168806_v10');
+                const backupData = {
+                    version: APP_VERSION,
+                    customers: crmCustomers, orders: crmOrders, notes: crmNotes, catalog: crmCatalog, contacts: crmContacts,
+                    pmhData, qrList, qrImages, warrantyPolicies,
+                    dosoState: dosoRaw ? JSON.parse(dosoRaw) : null,
+                    exportDate: new Date().toISOString()
+                };
                 const blob = new Blob([JSON.stringify(backupData)], { type: "application/json" });
                 const link = document.createElement("a");
-                link.href = URL.createObjectURL(blob); link.download = `DMX_Smart_Backup_${todayStr}.json`;
+                link.href = URL.createObjectURL(blob); link.download = `DMX_Full_Backup_${todayStr}.json`;
                 document.body.appendChild(link); link.click(); document.body.removeChild(link);
-                showToast("Đã tải file sao lưu!");
+                showToast("Đã tải file sao lưu toàn bộ dữ liệu!");
             };
 
-            const handleRestore = (e) => {
-                const file = e.target.files[0];
+            const handleRestoreBackupFile = async (file) => {
                 if (!file) return;
-                const reader = new FileReader();
-                reader.onload = async (evt) => {
-                    try {
-                        const data = JSON.parse(evt.target.result);
-                        if (data.customers && data.orders) {
-                            await saveCrmCustomers(data.customers); await saveCrmOrders(data.orders);
-                            if (data.notes) await saveCrmNotes(data.notes);
-                            if (data.catalog) await saveCrmCatalog(data.catalog);
-                            if (data.contacts) await saveCrmContacts(data.contacts);
-                            if (data.pmhData) savePmhLocally(data.pmhData);
-                            if (data.qrList || data.qrImages) {
-                                if (data.qrList) setQrList(data.qrList);
-                                if (data.qrImages) setQrImages(data.qrImages);
-                                await saveQrLocally(data.qrList || null, data.qrImages || null);
-                            }
-                            if (data.warrantyPolicies) savePoliciesLocally(data.warrantyPolicies);
-                            showToast("Khôi phục dữ liệu thành công!");
-                        } else showToast("File không đúng cấu trúc!");
-                    } catch (err) { showToast("Lỗi đọc file!"); }
-                };
-                reader.readAsText(file);
-            };
-
-            const handleAutoFillPhone = async (type) => {
                 try {
-                    const text = await navigator.clipboard.readText();
-                    const clean = text.replace(/\D/g, '');
-                    if (clean.length >= 9 && clean.length <= 11) {
-                        if (type === 'customer') setCustomerForm(prev => ({ ...prev, phone: clean }));
-                        else setNewOrderCustomer(prev => ({ ...prev, phone: clean }));
-                        showToast("Đã dán SĐT tự động!"); triggerHaptic();
-                    } else showToast("Không tìm thấy SĐT hợp lệ trong bộ nhớ tạm");
-                } catch (e) { showToast("Vui lòng nhập tay SĐT"); }
+                    const text = await file.text();
+                    const parsed = JSON.parse(text);
+                    if (Array.isArray(parsed.customers)) await saveCrmCustomers(parsed.customers);
+                    if (Array.isArray(parsed.orders)) await saveCrmOrders(parsed.orders);
+                    if (Array.isArray(parsed.notes)) await saveCrmNotes(parsed.notes);
+                    if (Array.isArray(parsed.catalog)) await saveCrmCatalog(parsed.catalog);
+                    if (Array.isArray(parsed.contacts)) await saveCrmContacts(parsed.contacts);
+                    if (parsed.pmhData) savePmhLocally(parsed.pmhData);
+                    if (Array.isArray(parsed.qrList) || parsed.qrImages) {
+                        if (parsed.qrList) setQrList(parsed.qrList);
+                        if (parsed.qrImages) setQrImages(parsed.qrImages);
+                        await saveQrLocally(parsed.qrList || null, parsed.qrImages || null);
+                    }
+                    if (parsed.warrantyPolicies) savePoliciesLocally(parsed.warrantyPolicies);
+                    if (parsed.dosoState) localStorage.setItem('thi_dua_t11_thuan_168806_v10', JSON.stringify(parsed.dosoState));
+                    showToast("Đã khôi phục toàn bộ dữ liệu từ file sao lưu!");
+                } catch (err) {
+                    showToast("File sao lưu không hợp lệ!");
+                }
             };
 
-            // MÀN HÌNH KHÓA PIN 4 SỐ (PURE JS REACT)
+            const handleProcessPmhImport = () => {
+                if (!importPmhInput.trim()) return showToast("Vui lòng dán JSON PMH hoặc chọn ảnh để AI quét!");
+                try {
+                    const cleaned = importPmhInput.trim().replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '');
+                    const parsed = JSON.parse(cleaned);
+                    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error("JSON phải là Object nhóm ngành hàng!");
+                    const merged = { ...pmhData };
+                    let countAdded = 0;
+                    Object.entries(parsed).forEach(([grp, arr]) => {
+                        if (!Array.isArray(arr)) return;
+                        if (!Array.isArray(merged[grp])) merged[grp] = [];
+                        arr.forEach(item => {
+                            if (item && item.value) {
+                                merged[grp].unshift({
+                                    value: String(item.value),
+                                    condition: String(item.condition || ''),
+                                    qty: typeof item.qty === 'number' ? item.qty : 1,
+                                    expiry: String(item.expiry || '')
+                                });
+                                countAdded++;
+                            }
+                        });
+                    });
+                    savePmhLocally(merged);
+                    setShowImportPmh(false);
+                    setImportPmhInput('');
+                    showToast(`Đã thêm ${countAdded} phiếu mua hàng mới!`);
+                } catch (e) {
+                    showToast("Lỗi định dạng JSON PMH: " + e.message);
+                }
+            };
+
             if (isAppLocked && appPin) {
                 return h('div', { className: 'w-full h-full bg-slate-950 text-white flex flex-col items-center justify-center p-6 select-none fade-in' },
                     h('img', { src: 'https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=4', alt: 'Trợ lý ĐMX', className: 'w-16 h-16 rounded-2xl shadow-xl border-2 border-blue-500 mb-3' }),
-                    h('h2', { className: 'text-lg font-black tracking-tight' }, 'TRỢ LÝ ĐMX HYPER-SPEED'),
+                    h('h2', { className: 'text-lg font-black tracking-tight' }, 'TRỢ LÝ ĐMX PRO'),
                     h('p', { className: 'text-xs text-slate-400 mt-1 mb-6' }, 'Nhập mã PIN 4 số để mở khóa dữ liệu'),
                     h('div', { className: 'flex gap-4 mb-8' },
                         [0, 1, 2, 3].map(idx => h('div', { key: idx, className: `w-4 h-4 rounded-full border-2 transition-all ${pinEntry.length > idx ? 'bg-blue-500 border-blue-500 scale-110' : 'border-slate-600'}` }))
@@ -1487,18 +1478,15 @@ Cấu trúc:
 
             const isCrmSubScreen = ['profiles', 'dashboard', 'calendar', 'catalog', 'contacts', 'trash', 'add_customer', 'add_order'].includes(activeScreen);
 
-            // GIAO DIỆN CHÍNH (PURE JS REACT - KHÔNG CẦN BABEL)
             return h('div', { className: `w-full h-full flex flex-col relative ${darkMode ? 'dark-theme bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'}` },
-                // AI SCANNING OVERLAY
                 isAiScanning && h('div', { className: 'fixed inset-0 bg-slate-950/75 z-[250] flex flex-col items-center justify-center p-6 text-center fade-in' },
                     h('div', { className: 'w-16 h-16 rounded-3xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white flex items-center justify-center text-3xl shadow-2xl mb-4 animate-bounce' },
                         h('i', { className: 'fa-solid fa-wand-magic-sparkles' })
                     ),
                     h('h4', { className: 'text-white font-black text-base mb-1' }, aiScanStatusText || 'AI đang phân tích ảnh...'),
-                    h('p', { className: 'text-slate-300 text-xs max-w-xs' }, 'Vui lòng chờ 2 - 5 giây để Gemini AI nhận diện chữ và tạo JSON tự động.')
+                    h('p', { className: 'text-slate-300 text-xs max-w-xs' }, 'Vui lòng chờ 2 - 5 giây để Gemini AI nhận diện chữ tự động.')
                 ),
 
-                // TOP BAR TINH GỌN (Bấm logo quay thẳng về Hôm nay)
                 h('div', { className: 'bg-white px-3.5 pb-2 pt-safe flex items-center justify-between shrink-0 z-50 border-b border-slate-200/80' },
                     h('div', { onClick: () => { triggerHaptic(); setActiveScreen('care'); }, className: 'flex items-center gap-2 cursor-pointer' },
                         h('img', { src: 'https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=4', alt: 'Trợ lý ĐMX', className: 'w-8 h-8 rounded-xl object-cover shadow-xs border border-blue-200' }),
@@ -1507,7 +1495,7 @@ Cấu trúc:
                                 h('span', null, 'TRỢ LÝ ĐMX'),
                                 h('span', { className: `w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}` })
                             ),
-                            h('div', { className: 'text-[9px] font-semibold text-slate-400 mt-0.5' }, `${APP_VERSION} • Zero-Babel 0.1s`)
+                            h('div', { className: 'text-[9px] font-semibold text-slate-400 mt-0.5' }, `${APP_VERSION} • ${lastSyncTime}`)
                         )
                     ),
                     h('div', { className: 'flex items-center gap-1.5' },
@@ -1530,7 +1518,6 @@ Cấu trúc:
                     )
                 ),
 
-                // TAB 1: HÔM NAY
                 activeScreen === 'care' && h('div', { className: 'flex-1 flex flex-col overflow-hidden' },
                     h('div', { className: 'scroll-container p-3.5 pb-28' },
                         h('div', { className: 'max-w-2xl mx-auto space-y-3 fade-in' },
@@ -1561,7 +1548,7 @@ Cấu trúc:
                                 h('h4', { className: 'font-bold text-slate-800 text-sm' }, 'Hôm nay thảnh thơi!'),
                                 h('p', { className: 'text-xs text-slate-400' }, 'Không có khách hàng nào đến hạn chăm sóc hoặc bảo hành hôm nay.'),
                                 h('div', { className: 'flex justify-center gap-2 pt-2' },
-                                    h('button', { onClick: () => setShowJsonModal(true), className: 'btn-native px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold' }, h('i', { className: 'fa-solid fa-wand-magic-sparkles mr-1' }), 'Quét Ảnh Hóa Đơn'),
+                                    h('button', { onClick: () => { setShowRawJsonEditor(false); setShowJsonModal(true); }, className: 'btn-native px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold' }, h('i', { className: 'fa-solid fa-wand-magic-sparkles mr-1' }), 'Quét Ảnh Hóa Đơn'),
                                     h('button', { onClick: () => setActiveScreen('profiles'), className: 'btn-native px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold' }, 'Xem Khách Hàng')
                                 )
                             ) : h('div', { className: 'space-y-3' },
@@ -1604,16 +1591,15 @@ Cấu trúc:
                     )
                 ),
 
-                // TAB 2: KHÁCH HÀNG & QUẢN LÝ CRM
                 isCrmSubScreen && h('div', { className: 'flex-1 flex flex-col overflow-hidden' },
                     h('div', { className: 'bg-white px-3 py-2 border-b border-slate-200/80 shrink-0' },
                         h('div', { className: 'max-w-2xl mx-auto flex gap-1.5 overflow-x-auto scrollbar-hide' },
                             [
                                 { id: 'profiles', label: `Khách Hàng (${activeCustomers.length})`, icon: 'fa-user-group', color: 'text-blue-600' },
-                                { id: 'dashboard', label: 'Tổng Quan', icon: 'fa-chart-pie', color: 'text-indigo-600' },
+                                { id: 'dashboard', label: 'Tổng Quan & Sao Lưu', icon: 'fa-chart-pie', color: 'text-indigo-600' },
                                 { id: 'calendar', label: 'Lịch CSKH', icon: 'fa-calendar-days', color: 'text-sky-600' },
                                 { id: 'catalog', label: 'Kho SP', icon: 'fa-boxes-stacked', color: 'text-emerald-600' },
-                                { id: 'contacts', label: 'Danh Bạ', icon: 'fa-address-book', color: 'text-amber-600' },
+                                { id: 'contacts', label: `Danh Bạ (${crmContacts.length})`, icon: 'fa-address-book', color: 'text-amber-600' },
                                 { id: 'trash', label: 'Thùng Rác', icon: 'fa-trash-can', color: 'text-slate-500' }
                             ].map(t =>
                                 h('button', {
@@ -1635,7 +1621,7 @@ Cấu trúc:
                                     h('input', { type: 'text', value: crmSearch, onChange: e => { setCrmSearch(e.target.value); setVisibleProfileCount(20); }, placeholder: 'Tìm tên, SĐT, máy, mã đơn...', className: 'w-full bg-white border border-slate-200 rounded-2xl pl-9 pr-8 py-2.5 font-bold shadow-2xs outline-none focus:border-blue-500' }),
                                     crmSearch && h('button', { onClick: () => setCrmSearch(''), className: 'absolute right-3 top-1/2 -translate-y-1/2 text-slate-400' }, h('i', { className: 'fa-solid fa-xmark' }))
                                 ),
-                                h('button', { onClick: () => setShowJsonModal(true), className: 'btn-native shrink-0 px-3.5 py-2.5 bg-emerald-600 text-white rounded-2xl text-xs font-bold shadow-2xs flex items-center gap-1.5' },
+                                h('button', { onClick: () => { setShowRawJsonEditor(false); setShowJsonModal(true); }, className: 'btn-native shrink-0 px-3.5 py-2.5 bg-emerald-600 text-white rounded-2xl text-xs font-bold shadow-2xs flex items-center gap-1.5' },
                                     h('i', { className: 'fa-solid fa-camera' }), 'Quét Ảnh'
                                 )
                             ),
@@ -1660,7 +1646,7 @@ Cấu trúc:
                             ),
                             h('div', { className: 'space-y-3' },
                                 filteredCustomers.slice(0, visibleProfileCount).map(c => {
-                                    const cOrders = activeOrders.filter(o => o.customerId === c.id);
+                                    const cOrders = ordersByCustomerMap.get(c.id) || [];
                                     const cleanPhone = (c.phone || '').replace(/\D/g, '');
                                     return h('div', { key: c.id, className: 'bg-white rounded-3xl border border-slate-200/80 shadow-xs p-4 relative' },
                                         h('div', { className: 'flex justify-between items-start mb-2 pr-20' },
@@ -1689,12 +1675,15 @@ Cấu trúc:
                                         h('div', { className: 'border-t border-slate-100 pt-2.5 space-y-1.5' },
                                             h('div', { className: 'flex justify-between items-center text-[10px] font-black uppercase text-slate-400 mb-1' },
                                                 h('span', null, `Sản phẩm (${cOrders.length})`),
-                                                h('button', { onClick: () => { setOrderForm({ customerId: c.id, orderCode: generateOrderCode(), purchaseDate: todayStr, deliveryDate: todayStr, products: [{ id: 'p_1', productGroup: '', productCondition: 'new', warrantyType: 'years', warrantyDuration: '1', warrantyEndDate: '', exchangeValue: '30', exchangeUnit: 'days', note: '' }] }); setOrderCustomerMode('old'); setCrmTab('add_order'); }, className: 'text-blue-600 font-bold' }, '+ Thêm đơn')
+                                                h('button', { onClick: () => { setOrderForm({ customerId: c.id, orderCode: generateOrderCode(), purchaseDate: todayStr, deliveryDate: todayStr, products: [{ id: 'p_1', productGroup: '', productCondition: 'new', warrantyMonths: 12, note: '' }] }); setCrmTab('add_order'); }, className: 'text-blue-600 font-bold' }, '+ Thêm đơn')
                                             ),
                                             cOrders.map(o =>
                                                 h('div', { key: o.id, className: 'text-xs p-2.5 bg-slate-50 rounded-2xl flex items-center justify-between gap-2' },
                                                     h('div', { className: 'flex-1' },
-                                                        h('div', { className: 'font-bold text-slate-800' }, o.productGroup),
+                                                        h('div', { className: 'font-bold text-slate-800 flex items-center gap-1.5 flex-wrap' },
+                                                            h('span', null, o.productGroup),
+                                                            o.productCondition === 'display' && h('span', { className: 'text-[9px] font-black bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded' }, 'Trưng bày')
+                                                        ),
                                                         o.note && h('div', { className: 'text-[10px] text-amber-700 font-medium mt-0.5' }, o.note),
                                                         h('div', { className: 'text-[10px] text-slate-500 mt-0.5' }, `Mã: ${o.orderCode}`)
                                                     ),
@@ -1724,8 +1713,8 @@ Cấu trúc:
                             h('div', { className: 'bg-gradient-to-br from-slate-900 to-slate-800 text-white p-4 rounded-3xl shadow-sm space-y-3' },
                                 h('div', { className: 'flex items-center justify-between' },
                                     h('div', null,
-                                        h('h4', { className: 'font-black text-xs uppercase' }, 'Google Sheet Hợp Nhất & PIN'),
-                                        h('p', { className: 'text-[10px] text-slate-400 mt-0.5' }, `Đồng bộ: ${lastSyncTime}`)
+                                        h('h4', { className: 'font-black text-xs uppercase' }, 'Đồng Bộ Google Sheet & Sao Lưu Toàn Diện'),
+                                        h('p', { className: 'text-[10px] text-slate-400 mt-0.5' }, `Trạng thái: ${lastSyncTime}`)
                                     ),
                                     h('button', { onClick: () => { setTempGasUrl(gasUrl); setTempGithubUrl(githubUrl); setTempGeminiKey(geminiApiKey); setShowCloudModal(true); }, className: 'btn-native px-3 py-1.5 bg-white/10 rounded-xl text-[11px] font-bold' }, 'Cấu hình')
                                 ),
@@ -1733,9 +1722,13 @@ Cấu trúc:
                                     h('button', { onClick: () => pushDataToCloud({}, true), className: 'btn-native py-2.5 bg-emerald-600 text-white rounded-xl text-[11px] font-bold' }, 'Đẩy lên Sheet'),
                                     h('button', { onClick: () => pullDataFromCloud(true), className: 'btn-native py-2.5 bg-blue-600 text-white rounded-xl text-[11px] font-bold' }, 'Tải từ Sheet')
                                 ),
-                                h('div', { className: 'flex gap-2' },
-                                    h('button', { onClick: exportToCSV, className: 'btn-native flex-1 py-2 bg-white/10 text-white rounded-xl text-[11px] font-bold' }, 'Xuất Excel'),
-                                    h('button', { onClick: handleBackup, className: 'btn-native flex-1 py-2 bg-amber-500 text-white rounded-xl text-[11px] font-bold' }, 'Sao lưu JSON')
+                                h('div', { className: 'grid grid-cols-3 gap-2' },
+                                    h('button', { onClick: exportToCSV, className: 'btn-native py-2 bg-white/10 text-white rounded-xl text-[11px] font-bold' }, 'Xuất Excel'),
+                                    h('button', { onClick: handleBackup, className: 'btn-native py-2 bg-amber-500 text-slate-950 rounded-xl text-[11px] font-extrabold' }, 'Sao lưu JSON'),
+                                    h('label', { className: 'btn-native py-2 bg-indigo-500 text-white rounded-xl text-[11px] font-bold text-center cursor-pointer' },
+                                        'Khôi phục JSON',
+                                        h('input', { type: 'file', accept: '.json', className: 'hidden', onChange: e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) handleRestoreBackupFile(f); } })
+                                    )
                                 )
                             )
                         ),
@@ -1755,6 +1748,7 @@ Cấu trúc:
                         ),
 
                         activeScreen === 'catalog' && h('div', { className: 'max-w-2xl mx-auto space-y-3 fade-in' },
+                            crmCatalog.length === 0 && h('div', { className: 'bg-white p-6 text-center rounded-3xl border text-xs text-slate-400' }, 'Chưa có sản phẩm trong kho. Khi lên đơn mới sẽ tự động lưu vào đây.'),
                             crmCatalog.map(cat =>
                                 h('div', { key: cat.id, className: 'p-3.5 bg-white rounded-2xl border flex items-center justify-between text-xs' },
                                     h('div', null, h('div', { className: 'font-bold text-slate-800' }, cat.name), h('div', { className: 'text-[10px] text-slate-400' }, `BH: ${cat.warrantyDuration} Năm`)),
@@ -1764,15 +1758,32 @@ Cấu trúc:
                         ),
 
                         activeScreen === 'contacts' && h('div', { className: 'max-w-2xl mx-auto space-y-3 fade-in' },
+                            h('div', { className: 'flex items-center justify-between bg-white p-3.5 rounded-2xl border' },
+                                h('div', null,
+                                    h('div', { className: 'font-black text-xs text-slate-800' }, 'Danh Bạ Kỹ Thuật, Giao Nhận & Tổng Đài'),
+                                    h('div', { className: 'text-[10px] text-slate-400' }, 'Lưu nhanh số thợ lắp đặt, điều phối để gọi 1 chạm')
+                                ),
+                                h('button', { onClick: () => { setNewContactForm({ name: '', phone: '', role: 'Kỹ thuật / Lắp đặt' }); setShowAddContactModal(true); }, className: 'btn-native px-3.5 py-2 bg-amber-500 text-white rounded-xl text-xs font-black shadow-2xs' }, '+ Thêm Số')
+                            ),
+                            crmContacts.length === 0 && h('div', { className: 'bg-white p-6 text-center rounded-3xl border text-xs text-slate-400' }, 'Chưa có số danh bạ nào. Bấm "+ Thêm Số" ở trên để lưu.'),
                             crmContacts.map(con =>
-                                h('div', { key: con.id, className: 'p-3.5 bg-white rounded-2xl border flex items-center justify-between text-xs' },
-                                    h('div', null, h('div', { className: 'font-bold text-slate-800' }, con.name), h('div', { className: 'text-[11px] text-slate-500' }, con.phone)),
-                                    h('a', { href: `tel:${con.phone}`, className: 'btn-native px-3 py-2 bg-blue-50 text-blue-700 font-bold rounded-xl' }, 'Gọi')
+                                h('div', { key: con.id, className: 'p-3.5 bg-white rounded-2xl border flex items-center justify-between gap-2 text-xs' },
+                                    h('div', { className: 'min-w-0' },
+                                        h('div', { className: 'font-black text-slate-800 truncate' }, con.name),
+                                        h('div', { className: 'text-[11px] font-bold text-blue-600' }, con.phone),
+                                        con.role && h('span', { className: 'inline-block mt-1 px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px] font-semibold' }, con.role)
+                                    ),
+                                    h('div', { className: 'flex items-center gap-1.5 shrink-0' },
+                                        h('button', { onClick: () => { copyText(con.phone); showToast(`Đã copy SĐT: ${con.phone}`); }, className: 'btn-native px-2.5 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl' }, h('i', { className: 'fa-regular fa-copy' })),
+                                        h('a', { href: `tel:${con.phone}`, className: 'btn-native px-3.5 py-2 bg-emerald-600 text-white font-bold rounded-xl' }, 'Gọi'),
+                                        h('button', { onClick: () => saveCrmContacts(crmContacts.filter(x => x.id !== con.id)), className: 'btn-native p-2 bg-red-50 text-red-600 rounded-xl' }, h('i', { className: 'fa-solid fa-trash-can' }))
+                                    )
                                 )
                             )
                         ),
 
                         activeScreen === 'trash' && h('div', { className: 'max-w-2xl mx-auto space-y-3 fade-in' },
+                            deletedCustomers.length === 0 && h('div', { className: 'bg-white p-6 text-center rounded-3xl border text-xs text-slate-400' }, 'Thùng rác đang trống.'),
                             deletedCustomers.map(c =>
                                 h('div', { key: c.id, className: 'p-3.5 bg-white rounded-2xl border flex items-center justify-between text-xs' },
                                     h('div', { className: 'font-bold line-through' }, `${c.name} (${c.phone})`),
@@ -1784,11 +1795,12 @@ Cấu trúc:
                         activeScreen === 'add_customer' && h('div', { className: 'max-w-xl mx-auto bg-white p-4 rounded-3xl border shadow-2xs fade-in space-y-3' },
                             h('h3', { className: 'font-black text-slate-800 text-base' }, editingCustomerId ? 'Cập Nhật Hồ Sơ' : 'Thêm Khách Hàng Mới'),
                             h('div', { className: 'flex gap-2' },
-                                h('select', { value: customerForm.salutation, onChange: e => setCustomerForm({ ...customerForm, salutation: e.target.value }), className: 'w-24 p-2.5 bg-slate-50 border rounded-xl font-bold' }, h('option', { value: 'Anh' }, 'Anh'), h('option', { value: 'Chị' }, 'Chị')),
+                                h('select', { value: customerForm.salutation, onChange: e => setCustomerForm({ ...customerForm, salutation: e.target.value }), className: 'w-24 p-2.5 bg-slate-50 border rounded-xl font-bold' }, h('option', { value: 'Anh' }, 'Anh'), h('option', { value: 'Chị' }, 'Chị'), h('option', { value: 'Cô' }, 'Cô'), h('option', { value: 'Chú' }, 'Chú')),
                                 h('input', { type: 'text', placeholder: 'Họ và Tên *', value: customerForm.name, onChange: e => setCustomerForm({ ...customerForm, name: e.target.value }), className: 'flex-1 p-2.5 bg-slate-50 border rounded-xl font-bold' })
                             ),
                             h('input', { type: 'tel', placeholder: 'Số điện thoại *', value: customerForm.phone, onChange: e => setCustomerForm({ ...customerForm, phone: e.target.value }), className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' }),
-                            h('input', { type: 'text', placeholder: 'Địa chỉ', value: customerForm.address, onChange: e => setCustomerForm({ ...customerForm, address: e.target.value }), className: 'w-full p-2.5 bg-slate-50 border rounded-xl' }),
+                            h('input', { type: 'text', placeholder: 'Địa chỉ giao hàng', value: customerForm.address, onChange: e => setCustomerForm({ ...customerForm, address: e.target.value }), className: 'w-full p-2.5 bg-slate-50 border rounded-xl' }),
+                            h('input', { type: 'text', placeholder: 'Ghi chú riêng (VD: Khách thích xài LG...)', value: customerForm.privateNote || '', onChange: e => setCustomerForm({ ...customerForm, privateNote: e.target.value }), className: 'w-full p-2.5 bg-slate-50 border rounded-xl text-xs' }),
                             h('div', { className: 'flex gap-2' },
                                 h('button', { onClick: () => setCrmTab('profiles'), className: 'btn-native flex-1 py-3 bg-slate-100 rounded-xl font-bold text-xs' }, 'Hủy'),
                                 h('button', { onClick: async () => {
@@ -1802,26 +1814,74 @@ Cấu trúc:
                         ),
 
                         activeScreen === 'add_order' && h('div', { className: 'max-w-xl mx-auto bg-white p-4 rounded-3xl border shadow-2xs fade-in space-y-3' },
-                            h('h3', { className: 'font-black text-slate-800 text-base' }, 'Lên Đơn Hàng Mới'),
+                            h('h3', { className: 'font-black text-slate-800 text-base' }, 'Lên Đơn Hàng Thông Minh'),
                             h('select', { value: orderForm.customerId, onChange: e => setOrderForm({ ...orderForm, customerId: e.target.value }), className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' },
-                                h('option', { value: '' }, '-- Chọn khách đã lưu --'),
+                                h('option', { value: '' }, '-- Chọn khách hàng --'),
                                 activeCustomers.map(c => h('option', { key: c.id, value: c.id }, `${c.name} - ${c.phone}`))
                             ),
-                            h('input', { type: 'text', value: orderForm.products[0].productGroup, onChange: e => { const n = [...orderForm.products]; n[0].productGroup = e.target.value; setOrderForm({ ...orderForm, products: n }); }, placeholder: 'Tên sản phẩm + giá...', className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' }),
-                            h('div', { className: 'flex gap-2' },
+                            h('div', { className: 'grid grid-cols-2 gap-2' },
+                                h('div', null, h('label', { className: 'text-[10px] font-bold text-slate-400' }, 'Ngày mua / giao'), h('input', { type: 'date', value: orderForm.deliveryDate, onChange: e => setOrderForm({ ...orderForm, purchaseDate: e.target.value, deliveryDate: e.target.value }), className: 'w-full p-2 bg-slate-50 border rounded-xl text-xs font-bold' })),
+                                h('div', null, h('label', { className: 'text-[10px] font-bold text-slate-400' }, 'Mã đơn hàng'), h('input', { type: 'text', value: orderForm.orderCode, onChange: e => setOrderForm({ ...orderForm, orderCode: e.target.value }), className: 'w-full p-2 bg-slate-50 border rounded-xl text-xs font-mono' }))
+                            ),
+                            h('div', { className: 'space-y-2.5' },
+                                orderForm.products.map((prod, pIdx) =>
+                                    h('div', { key: prod.id, className: 'p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2' },
+                                        h('div', { className: 'flex items-center justify-between' },
+                                            h('span', { className: 'text-[10px] font-black uppercase text-indigo-700' }, `Sản phẩm #${pIdx + 1}`),
+                                            orderForm.products.length > 1 && h('button', { onClick: () => setOrderForm({ ...orderForm, products: orderForm.products.filter((_, i) => i !== pIdx) }), className: 'text-[10px] text-red-600 font-bold' }, 'Xóa máy')
+                                        ),
+                                        h('input', { type: 'text', value: prod.productGroup, onChange: e => { const n = [...orderForm.products]; n[pIdx].productGroup = e.target.value; setOrderForm({ ...orderForm, products: n }); }, placeholder: 'Tên sản phẩm + giá (VD: Máy lạnh Daikin 1hp 10tr5)...', className: 'w-full p-2.5 bg-white border rounded-xl font-bold text-xs' }),
+                                        h('div', { className: 'flex flex-wrap items-center justify-between gap-2' },
+                                            h('div', { className: 'flex gap-1' },
+                                                [{ m: 6, l: 'BH 6T' }, { m: 12, l: 'BH 12T' }, { m: 24, l: 'BH 24T' }, { m: 36, l: 'BH 36T' }].map(opt =>
+                                                    h('button', { key: opt.m, type: 'button', onClick: () => { const n = [...orderForm.products]; n[pIdx].warrantyMonths = opt.m; setOrderForm({ ...orderForm, products: n }); }, className: `px-2 py-1 rounded-lg text-[10px] font-bold border ${prod.warrantyMonths === opt.m ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600'}` }, opt.l)
+                                                )
+                                            ),
+                                            h('div', { className: 'flex gap-1' },
+                                                [{ id: 'new', l: 'Mới' }, { id: 'display', l: 'Trưng bày' }].map(st =>
+                                                    h('button', { key: st.id, type: 'button', onClick: () => { const n = [...orderForm.products]; n[pIdx].productCondition = st.id; setOrderForm({ ...orderForm, products: n }); }, className: `px-2 py-1 rounded-lg text-[10px] font-bold border ${prod.productCondition === st.id ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600'}` }, st.l)
+                                                )
+                                            )
+                                        ),
+                                        h('input', { type: 'text', value: prod.note || '', onChange: e => { const n = [...orderForm.products]; n[pIdx].note = e.target.value; setOrderForm({ ...orderForm, products: n }); }, placeholder: 'Ghi chú quà tặng / cọc (nếu có)...', className: 'w-full p-2 bg-white border rounded-xl text-[11px]' })
+                                    )
+                                ),
+                                h('button', { type: 'button', onClick: () => setOrderForm({ ...orderForm, products: [...orderForm.products, { id: 'p_' + Date.now(), productGroup: '', productCondition: 'new', warrantyMonths: 12, note: '' }] }), className: 'btn-native w-full py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold' }, '+ Thêm Máy Khác Trong Cùng Đơn')
+                            ),
+                            h('div', { className: 'flex gap-2 pt-1' },
                                 h('button', { onClick: () => setCrmTab('profiles'), className: 'btn-native flex-1 py-3 bg-slate-100 rounded-xl font-bold text-xs' }, 'Hủy'),
                                 h('button', { onClick: async () => {
-                                    if (!orderForm.customerId || !orderForm.products[0].productGroup.trim()) return showToast("Chọn khách & nhập tên máy!");
+                                    if (!orderForm.customerId) return showToast("Vui lòng chọn khách hàng!");
+                                    const validProds = orderForm.products.filter(p => p.productGroup.trim());
+                                    if (validProds.length === 0) return showToast("Vui lòng nhập ít nhất 1 sản phẩm!");
                                     const curOrd = [...crmOrders];
-                                    curOrd.unshift({ id: 'ORD_' + Date.now(), customerId: orderForm.customerId, orderCode: orderForm.orderCode, purchaseDate: todayStr, deliveryDate: todayStr, productGroup: orderForm.products[0].productGroup.trim(), productCondition: 'new', warrantyEndDate: addDaysSafely(todayStr, 365) });
-                                    await saveCrmOrders(curOrd); setCrmTab('profiles'); showToast("Đã lưu đơn!");
+                                    const dDate = orderForm.deliveryDate || todayStr;
+                                    const catSync = [];
+                                    validProds.forEach((p, idx) => {
+                                        const months = Number(p.warrantyMonths) || 12;
+                                        curOrd.unshift({
+                                            id: 'ORD_' + Date.now() + '_' + idx,
+                                            customerId: orderForm.customerId,
+                                            orderCode: orderForm.orderCode,
+                                            purchaseDate: orderForm.purchaseDate || dDate,
+                                            deliveryDate: dDate,
+                                            productGroup: p.productGroup.trim(),
+                                            productCondition: p.productCondition || 'new',
+                                            warrantyEndDate: addDaysSafely(dDate, months * 30),
+                                            note: p.note || ''
+                                        });
+                                        catSync.push({ name: p.productGroup.trim(), warrantyDuration: String(Math.max(1, Math.round(months / 12))) });
+                                    });
+                                    await saveCrmOrders(curOrd);
+                                    await syncProductsToCatalog(catSync);
+                                    setCrmTab('profiles');
+                                    showToast(`Đã lưu đơn (${validProds.length} SP)!`);
                                 }, className: 'btn-native flex-[2] py-3 bg-indigo-600 text-white rounded-xl font-bold text-xs' }, 'Lưu Đơn Hàng')
                             )
                         )
                     )
                 ),
 
-                // TAB 3: SỔ TAY ĐMX
                 activeScreen === 'assist' && h('div', { className: 'flex-1 flex flex-col overflow-hidden' },
                     h('div', { className: 'bg-white px-3 py-2 border-b border-slate-200/80 shrink-0' },
                         h('div', { className: 'max-w-2xl mx-auto flex gap-1.5 overflow-x-auto scrollbar-hide' },
@@ -1868,18 +1928,63 @@ Cấu trúc:
                                         const p = (bhCat === 'IP18 Pro / Pro Max' || bhCat === 'IP Duo') ? 1000000 : parseCurrency(bhPrice);
                                         const tier = p ? list.find(t => p <= t.max) : null;
                                         if (!tier) return h('div', { className: 'text-xs text-slate-400 text-center py-4' }, 'Nhập giá máy để hiển thị mức phí BH.');
-                                        return h('div', { className: 'grid grid-cols-2 gap-2 pt-1' },
-                                            tier.d1 && h('div', { className: 'p-3 bg-amber-50 border border-amber-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-amber-800 uppercase' }, 'BH 1 Đổi 1'), h('div', { className: 'text-xl font-black text-amber-600' }, `${formatCurrency(tier.d1)}K`)),
-                                            tier.mr1 && h('div', { className: 'p-3 bg-blue-50 border border-blue-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-blue-800 uppercase' }, 'BHMR 1 Năm'), h('div', { className: 'text-xl font-black text-blue-600' }, `${formatCurrency(tier.mr1)}K`)),
-                                            tier.mr2 && h('div', { className: 'p-3 bg-blue-50 border border-blue-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-blue-800 uppercase' }, 'BHMR 2 Năm'), h('div', { className: 'text-xl font-black text-blue-600' }, `${formatCurrency(tier.mr2)}K`)),
-                                            tier.mr3 && h('div', { className: 'p-3 bg-blue-50 border border-blue-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-blue-800 uppercase' }, 'BHMR 3 Năm'), h('div', { className: 'text-xl font-black text-blue-600' }, `${formatCurrency(tier.mr3)}K`)),
-                                            tier.rv6 && h('div', { className: 'p-3 bg-rose-50 border border-rose-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-rose-800 uppercase' }, 'Rơi Vỡ 6T'), h('div', { className: 'text-xl font-black text-rose-600' }, `${formatCurrency(tier.rv6)}K`)),
-                                            tier.rv12 && h('div', { className: 'p-3 bg-rose-50 border border-rose-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-rose-800 uppercase' }, 'Rơi Vỡ 12T'), h('div', { className: 'text-xl font-black text-rose-600' }, `${formatCurrency(tier.rv12)}K`))
+
+                                        const buildBhQuote = () => {
+                                            const lines = [`🛡️ BÁO GIÁ GÓI BẢO HÀNH ĐMX — ${bhCat.toUpperCase()}`];
+                                            if (bhCat !== 'IP18 Pro / Pro Max' && bhCat !== 'IP Duo') lines.push(`• Giá máy tham chiếu: ${formatCurrency(p)}đ`);
+                                            if (tier.d1) lines.push(`• Gói 1 Đổi 1 (12 tháng): ${formatCurrency(tier.d1)}.000đ`);
+                                            if (tier.mr1) lines.push(`• Bảo hành mở rộng +1 năm: ${formatCurrency(tier.mr1)}.000đ`);
+                                            if (tier.mr2) lines.push(`• Bảo hành mở rộng +2 năm: ${formatCurrency(tier.mr2)}.000đ`);
+                                            if (tier.mr3) lines.push(`• Bảo hành mở rộng +3 năm: ${formatCurrency(tier.mr3)}.000đ`);
+                                            if (tier.rv6) lines.push(`• Sửa chữa rơi vỡ / vào nước (6T): ${formatCurrency(tier.rv6)}.000đ`);
+                                            if (tier.rv12) lines.push(`• Sửa chữa rơi vỡ / vào nước (12T): ${formatCurrency(tier.rv12)}.000đ`);
+                                            lines.push(`Anh/Chị đăng ký kèm hóa đơn mua máy sẽ được giảm giá ưu đãi cực tốt ạ!`);
+                                            return lines.join('\n');
+                                        };
+
+                                        return h('div', { className: 'space-y-2.5 pt-1' },
+                                            h('div', { className: 'grid grid-cols-2 gap-2' },
+                                                tier.d1 && h('div', { className: 'p-3 bg-amber-50 border border-amber-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-amber-800 uppercase' }, 'BH 1 Đổi 1'), h('div', { className: 'text-xl font-black text-amber-600' }, `${formatCurrency(tier.d1)}K`)),
+                                                tier.mr1 && h('div', { className: 'p-3 bg-blue-50 border border-blue-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-blue-800 uppercase' }, 'BHMR 1 Năm'), h('div', { className: 'text-xl font-black text-blue-600' }, `${formatCurrency(tier.mr1)}K`)),
+                                                tier.mr2 && h('div', { className: 'p-3 bg-blue-50 border border-blue-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-blue-800 uppercase' }, 'BHMR 2 Năm'), h('div', { className: 'text-xl font-black text-blue-600' }, `${formatCurrency(tier.mr2)}K`)),
+                                                tier.mr3 && h('div', { className: 'p-3 bg-blue-50 border border-blue-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-blue-800 uppercase' }, 'BHMR 3 Năm'), h('div', { className: 'text-xl font-black text-blue-600' }, `${formatCurrency(tier.mr3)}K`)),
+                                                tier.rv6 && h('div', { className: 'p-3 bg-rose-50 border border-rose-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-rose-800 uppercase' }, 'Rơi Vỡ 6T'), h('div', { className: 'text-xl font-black text-rose-600' }, `${formatCurrency(tier.rv6)}K`)),
+                                                tier.rv12 && h('div', { className: 'p-3 bg-rose-50 border border-rose-200 rounded-2xl' }, h('div', { className: 'text-[10px] font-black text-rose-800 uppercase' }, 'Rơi Vỡ 12T'), h('div', { className: 'text-xl font-black text-rose-600' }, `${formatCurrency(tier.rv12)}K`))
+                                            ),
+                                            h('button', { type: 'button', onClick: () => { copyText(buildBhQuote()); showToast("Đã copy báo giá BH gửi Zalo!"); }, className: 'btn-native w-full py-2.5 bg-slate-900 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5' },
+                                                h('i', { className: 'fa-regular fa-copy' }), 'Copy Báo Giá Gửi Zalo'
+                                            )
                                         );
                                     })()
-                                ) : h('div', { className: 'bg-white rounded-2xl border p-3 text-xs space-y-2' },
-                                    h('div', { className: 'font-bold text-slate-800' }, 'Bảng Full 6 Bảng Chuẩn (CE, Hãng LG, ICT có AppleWatch & IP18)'),
-                                    h('p', { className: 'text-slate-500 text-[11px]' }, 'Sử dụng Tra Cứu Nhanh ở trên hoặc mở Tư Vấn Nhanh để tính giá chính xác từng sản phẩm.')
+                                ) : h('div', { className: 'bg-white rounded-2xl border p-3 text-xs space-y-3 overflow-x-auto' },
+                                    h('div', { className: 'font-black text-slate-800' }, `Bảng Giá Đầy Đủ — ${bhGroup === 'CE' ? 'Nhóm CE' : (bhGroup === 'CE_LG' ? 'CE Hãng LG' : 'Nhóm ICT')}`),
+                                    h('div', { className: 'flex gap-1.5' },
+                                        [{ id: 'CE', label: 'Nhóm CE' }, { id: 'CE_LG', label: 'CE Hãng LG' }, { id: 'ICT', label: 'Nhóm ICT' }].map(g =>
+                                            h('button', { key: g.id, onClick: () => { setBhGroup(g.id); const src = g.id === 'CE' ? ceData : (g.id === 'CE_LG' ? ceLgData : ictData); setBhCat(Object.keys(src)[0]); }, className: `px-2.5 py-1 rounded-lg text-[11px] font-bold border ${bhGroup === g.id ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 text-slate-600'}` }, g.label)
+                                        )
+                                    ),
+                                    h('table', { className: 'w-full text-[11px] text-left border-collapse' },
+                                        h('thead', null,
+                                            h('tr', { className: 'bg-slate-900 text-white' },
+                                                h('th', { className: 'p-2' }, 'Khung Giá ≤'),
+                                                h('th', { className: 'p-2 text-right' }, '1 Đổi 1'),
+                                                h('th', { className: 'p-2 text-right' }, 'BHMR 1N'),
+                                                h('th', { className: 'p-2 text-right' }, bhGroup === 'ICT' ? 'Rơi Vỡ 6T' : 'BHMR 2N'),
+                                                h('th', { className: 'p-2 text-right' }, bhGroup === 'ICT' ? 'Rơi Vỡ 12T' : 'BHMR 3N')
+                                            )
+                                        ),
+                                        h('tbody', { className: 'divide-y divide-slate-100' },
+                                            ((bhGroup === 'CE' ? ceData : (bhGroup === 'CE_LG' ? ceLgData : ictData))[bhCat] || []).map((row, idx) =>
+                                                h('tr', { key: idx },
+                                                    h('td', { className: 'p-2 font-bold' }, row.max >= 300000000 && bhGroup === 'ICT' ? bhCat : `${formatCurrency(row.max)}đ`),
+                                                    h('td', { className: 'p-2 text-right font-bold text-amber-600' }, row.d1 ? `${formatCurrency(row.d1)}K` : '-'),
+                                                    h('td', { className: 'p-2 text-right font-bold text-blue-600' }, row.mr1 ? `${formatCurrency(row.mr1)}K` : '-'),
+                                                    h('td', { className: 'p-2 text-right font-bold text-slate-700' }, bhGroup === 'ICT' ? (row.rv6 ? `${formatCurrency(row.rv6)}K` : '-') : (row.mr2 ? `${formatCurrency(row.mr2)}K` : '-')),
+                                                    h('td', { className: 'p-2 text-right font-bold text-rose-600' }, bhGroup === 'ICT' ? (row.rv12 ? `${formatCurrency(row.rv12)}K` : '-') : (row.mr3 ? `${formatCurrency(row.mr3)}K` : '-'))
+                                                )
+                                            )
+                                        )
+                                    )
                                 )
                             ),
 
@@ -1927,7 +2032,10 @@ Cấu trúc:
                                     if (!curQr) return null;
                                     const imgData = qrImages[curQr.id];
                                     return h('div', { className: 'bg-white rounded-3xl border p-4 shadow-2xs space-y-3 text-center' },
-                                        h('h4', { className: 'font-black text-slate-900 text-sm' }, curQr.name),
+                                        h('div', { className: 'flex items-center justify-between' },
+                                            h('h4', { className: 'font-black text-slate-900 text-sm' }, curQr.name),
+                                            h('button', { onClick: () => { setNewQrInput({ name: curQr.name, desc: curQr.desc, id: curQr.id }); setShowAddQr(true); }, className: 'text-xs text-slate-400 hover:text-slate-700 font-bold' }, 'Sửa tab')
+                                        ),
                                         h('div', { className: 'qr-bright-box p-4 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center min-h-[220px]' },
                                             imgData ? h(React.Fragment, null,
                                                 h('img', { src: imgData, alt: curQr.name, onClick: () => setZoomedQrModal({ isOpen: true, img: imgData, name: curQr.name, desc: curQr.desc }), className: 'w-56 h-56 object-contain cursor-zoom-in rounded-xl' }),
@@ -1988,10 +2096,8 @@ Cấu trúc:
                     )
                 ),
 
-                // TAB 4: ĐỔ SỐ CÁ NHÂN (TRUE LAZY-MOUNT + KEEP-ALIVE ĐỂ KHÔNG GIẬT LÚC MỚI MỞ)
                 h(DosoOriginalEmbed, { isActive: activeScreen === 'doso', darkMode: darkMode, unifiedGasUrl: gasUrl }),
 
-                // FAB MENU
                 isFabOpen && h('div', { className: 'fixed inset-0 bg-black/65 z-[70] fade-in', onClick: () => setIsFabOpen(false) },
                     h('div', { className: 'absolute bottom-24 left-1/2 -translate-x-1/2 w-[92%] max-w-sm bg-white rounded-3xl p-4 shadow-2xl flex flex-col gap-2.5 bottom-sheet', onClick: e => e.stopPropagation() },
                         h('div', { className: 'text-[10px] font-black uppercase text-slate-400 tracking-wider px-1' }, 'Thao Tác Nhanh Trong Ca'),
@@ -1999,12 +2105,12 @@ Cấu trúc:
                             h('div', { className: 'w-10 h-10 bg-amber-500 text-white rounded-2xl flex items-center justify-center text-lg shrink-0' }, h('i', { className: 'fa-solid fa-bolt' })),
                             h('div', null, h('div', null, 'Tư Vấn Nhanh (PMH, Trả Góp & BH)'), h('div', { className: 'text-[10px] font-semibold text-amber-700' }, 'Lọc PMH + trừ kho + tính góp 6/9/12T'))
                         ),
-                        h('button', { onClick: () => { triggerHaptic(); setShowJsonModal(true); setIsFabOpen(false); }, className: 'btn-native flex items-center gap-3 p-3 rounded-2xl text-left text-sm font-black text-emerald-950 bg-emerald-50 border border-emerald-200' },
+                        h('button', { onClick: () => { triggerHaptic(); setShowRawJsonEditor(false); setShowJsonModal(true); setIsFabOpen(false); }, className: 'btn-native flex items-center gap-3 p-3 rounded-2xl text-left text-sm font-black text-emerald-950 bg-emerald-50 border border-emerald-200' },
                             h('div', { className: 'w-10 h-10 bg-emerald-600 text-white rounded-2xl flex items-center justify-center text-lg shrink-0' }, h('i', { className: 'fa-solid fa-wand-magic-sparkles' })),
-                            h('div', null, h('div', null, 'Quét Ảnh Hóa Đơn / JSON AI'), h('div', { className: 'text-[10px] font-semibold text-emerald-700' }, 'Tự động nhận diện khách & sản phẩm'))
+                            h('div', null, h('div', null, 'Quét Ảnh Hóa Đơn AI'), h('div', { className: 'text-[10px] font-semibold text-emerald-700' }, 'Tự động nhận diện khách & sản phẩm'))
                         ),
                         h('div', { className: 'grid grid-cols-2 gap-2 pt-1' },
-                            h('button', { onClick: () => { triggerHaptic(); setActiveScreen('add_order'); setIsFabOpen(false); }, className: 'btn-native flex flex-col items-center justify-center p-3 rounded-2xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold gap-1' },
+                            h('button', { onClick: () => { triggerHaptic(); setOrderForm({ customerId: '', orderCode: generateOrderCode(), purchaseDate: todayStr, deliveryDate: todayStr, products: [{ id: 'p_1', productGroup: '', productCondition: 'new', warrantyMonths: 12, note: '' }] }); setActiveScreen('add_order'); setIsFabOpen(false); }, className: 'btn-native flex flex-col items-center justify-center p-3 rounded-2xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold gap-1' },
                                 h('i', { className: 'fa-solid fa-cart-plus text-base text-indigo-600' }), h('span', null, 'Lên Đơn Tay')
                             ),
                             h('button', { onClick: () => { triggerHaptic(); setEditingCustomerId(null); setCustomerForm({ salutation: 'Anh', customSalutation: '', name: '', phone: '', address: '', dob: '', companyName: '', taxCode: '', companyAddress: '', tags: [], privateNote: '' }); setActiveScreen('add_customer'); setIsFabOpen(false); }, className: 'btn-native flex flex-col items-center justify-center p-3 rounded-2xl bg-blue-50 text-blue-800 border border-blue-200 text-xs font-bold gap-1' },
@@ -2014,7 +2120,6 @@ Cấu trúc:
                     )
                 ),
 
-                // BOTTOM NAVIGATION (5 VÙNG CHẠM VÀNG)
                 h('div', { className: 'fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200/80 flex justify-around items-end pb-safe z-[60] text-[10px]' },
                     h('button', { onClick: () => { triggerHaptic(); setActiveScreen('care'); }, className: `btn-native flex-1 flex flex-col items-center pb-1.5 pt-2.5 relative ${activeScreen === 'care' ? 'text-red-600 font-black' : 'text-slate-400 font-semibold'}` },
                         h('i', { className: 'fa-solid fa-bell text-[17px] mb-1' }), 'Hôm nay',
@@ -2036,7 +2141,194 @@ Cấu trúc:
                     )
                 ),
 
-                // MODAL TƯ VẤN NHANH
+                showAddContactModal && h('div', { className: 'fixed inset-0 bg-black/60 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in' },
+                    h('div', { className: 'bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-md bottom-sheet space-y-3' },
+                        h('div', { className: 'flex justify-between items-center' },
+                            h('h3', { className: 'font-black text-base' }, 'Thêm Số Danh Bạ Nội Bộ'),
+                            h('button', { onClick: () => setShowAddContactModal(false), className: 'p-2 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
+                        ),
+                        h('input', { type: 'text', value: newContactForm.name, onChange: e => setNewContactForm({ ...newContactForm, name: e.target.value }), placeholder: 'Tên (VD: Anh Tâm Kỹ Thuật / Tổng đài LG)...', className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' }),
+                        h('input', { type: 'tel', value: newContactForm.phone, onChange: e => setNewContactForm({ ...newContactForm, phone: e.target.value }), placeholder: 'Số điện thoại...', className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' }),
+                        h('select', { value: newContactForm.role, onChange: e => setNewContactForm({ ...newContactForm, role: e.target.value }), className: 'w-full p-2.5 bg-slate-50 border rounded-xl text-xs font-bold' },
+                            h('option', { value: 'Kỹ thuật / Lắp đặt' }, 'Kỹ thuật / Lắp đặt'),
+                            h('option', { value: 'Giao nhận / Kho' }, 'Giao nhận / Kho'),
+                            h('option', { value: 'Tổng đài hãng / Bảo hành' }, 'Tổng đài hãng / Bảo hành'),
+                            h('option', { value: 'Quản lý / Hỗ trợ' }, 'Quản lý / Hỗ trợ')
+                        ),
+                        h('div', { className: 'flex gap-2' },
+                            h('button', { onClick: () => setShowAddContactModal(false), className: 'flex-1 py-3 bg-slate-100 rounded-xl font-bold text-xs' }, 'Hủy'),
+                            h('button', { onClick: async () => {
+                                if (!newContactForm.name.trim() || !newContactForm.phone.trim()) return showToast("Nhập tên & SĐT!");
+                                const next = [{ id: 'CON_' + Date.now(), name: newContactForm.name.trim(), phone: newContactForm.phone.trim(), role: newContactForm.role }, ...crmContacts];
+                                await saveCrmContacts(next);
+                                setShowAddContactModal(false);
+                                showToast("Đã lưu vào danh bạ!");
+                            }, className: 'flex-[2] py-3 bg-amber-500 text-white rounded-xl font-bold text-xs' }, 'Lưu Danh Bạ')
+                        )
+                    )
+                ),
+
+                showImportPmh && h('div', { className: 'fixed inset-0 bg-black/60 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in' },
+                    h('div', { className: 'bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-lg max-h-[90vh] flex flex-col bottom-sheet space-y-3' },
+                        h('div', { className: 'flex justify-between items-center' },
+                            h('h3', { className: 'font-black text-base text-purple-900' }, 'AI Quét Ảnh PMH / Nhập JSON'),
+                            h('button', { onClick: () => setShowImportPmh(false), className: 'p-2 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
+                        ),
+                        h('input', { type: 'text', value: pmhAiFilterRule, onChange: e => { setPmhAiFilterRule(e.target.value); localStorage.setItem('dmx_pmh_ai_filter_rule', e.target.value); }, placeholder: 'Quy tắc lọc AI...', className: 'w-full p-2.5 bg-slate-50 border rounded-xl text-xs' }),
+                        h('label', { className: 'btn-native w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 cursor-pointer' },
+                            h('i', { className: 'fa-solid fa-camera' }), 'Chọn Ảnh Phiếu Mua Hàng Để AI Đọc',
+                            h('input', { type: 'file', accept: 'image/*', multiple: true, className: 'hidden', onChange: async (e) => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) { const ex = await extractJsonFromImages(files, 'pmh'); if (ex) setImportPmhInput(ex); } } })
+                        ),
+                        h('textarea', { value: importPmhInput, onChange: e => setImportPmhInput(e.target.value), rows: 5, placeholder: 'Dán JSON PMH tại đây...', className: 'w-full p-3 bg-slate-50 border rounded-2xl font-mono text-xs' }),
+                        h('div', { className: 'flex gap-2' },
+                            h('button', { onClick: () => setShowImportPmh(false), className: 'flex-1 py-3 bg-slate-100 rounded-xl font-bold text-xs' }, 'Hủy'),
+                            h('button', { onClick: handleProcessPmhImport, className: 'flex-[2] py-3 bg-purple-600 text-white rounded-xl font-bold text-xs' }, 'Thêm Vào Kho PMH')
+                        )
+                    )
+                ),
+
+                showAddPmhModal && h('div', { className: 'fixed inset-0 bg-black/60 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in' },
+                    h('div', { className: 'bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-md bottom-sheet space-y-3' },
+                        h('div', { className: 'flex justify-between items-center' },
+                            h('h3', { className: 'font-black text-base' }, 'Thêm Phiếu Mua Hàng Lẻ'),
+                            h('button', { onClick: () => setShowAddPmhModal(false), className: 'p-2 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
+                        ),
+                        h('input', { type: 'text', value: newPmhInput.group, onChange: e => setNewPmhInput({ ...newPmhInput, group: e.target.value }), placeholder: 'Nhóm ngành (VD: ICT, Tủ Lạnh, Đặc Biệt)', className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' }),
+                        h('input', { type: 'text', value: newPmhInput.value, onChange: e => setNewPmhInput({ ...newPmhInput, value: e.target.value }), placeholder: 'Trị giá (VD: 500.000đ)', className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' }),
+                        h('textarea', { value: newPmhInput.condition, onChange: e => setNewPmhInput({ ...newPmhInput, condition: e.target.value }), rows: 3, placeholder: 'Điều kiện áp dụng...', className: 'w-full p-2.5 bg-slate-50 border rounded-xl text-xs' }),
+                        h('div', { className: 'flex gap-2' },
+                            h('button', { onClick: () => setShowAddPmhModal(false), className: 'flex-1 py-3 bg-slate-100 rounded-xl font-bold text-xs' }, 'Hủy'),
+                            h('button', { onClick: () => {
+                                if (!newPmhInput.value.trim()) return showToast("Nhập trị giá PMH!");
+                                const cur = { ...pmhData };
+                                const g = newPmhInput.group.trim() || 'Đặc Biệt';
+                                if (!Array.isArray(cur[g])) cur[g] = [];
+                                cur[g].unshift({ value: newPmhInput.value.trim(), condition: newPmhInput.condition.trim(), qty: Number(newPmhInput.qty) || 1, expiry: '' });
+                                savePmhLocally(cur);
+                                setShowAddPmhModal(false);
+                                setNewPmhInput({ group: 'Đặc Biệt', value: '', condition: '', qty: 1, expiry: '' });
+                                showToast("Đã thêm PMH mới!");
+                            }, className: 'flex-[2] py-3 bg-purple-600 text-white rounded-xl font-bold text-xs' }, 'Lưu PMH')
+                        )
+                    )
+                ),
+
+                showAddQr && h('div', { className: 'fixed inset-0 bg-black/60 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in' },
+                    h('div', { className: 'bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-md bottom-sheet space-y-3' },
+                        h('div', { className: 'flex justify-between items-center' },
+                            h('h3', { className: 'font-black text-base' }, newQrInput.id ? 'Sửa Tab Mã QR' : 'Tạo Tab Mã QR Mới'),
+                            h('button', { onClick: () => setShowAddQr(false), className: 'p-2 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
+                        ),
+                        h('input', { type: 'text', value: newQrInput.name, onChange: e => setNewQrInput({ ...newQrInput, name: e.target.value }), placeholder: 'Tên tab (VD: Thu Cũ Máy Lạnh)', className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' }),
+                        h('textarea', { value: newQrInput.desc, onChange: e => setNewQrInput({ ...newQrInput, desc: e.target.value }), rows: 4, placeholder: 'Nội dung hướng dẫn quét mã...', className: 'w-full p-2.5 bg-slate-50 border rounded-xl text-xs' }),
+                        h('div', { className: 'flex gap-2' },
+                            h('button', { onClick: () => setShowAddQr(false), className: 'flex-1 py-3 bg-slate-100 rounded-xl font-bold text-xs' }, 'Hủy'),
+                            h('button', { onClick: async () => {
+                                if (!newQrInput.name.trim()) return showToast("Nhập tên tab QR!");
+                                let nextList = [...qrList];
+                                if (newQrInput.id) {
+                                    nextList = nextList.map(q => q.id === newQrInput.id ? { ...q, name: newQrInput.name.trim(), desc: newQrInput.desc } : q);
+                                } else {
+                                    const newId = 'qr_' + Date.now();
+                                    nextList.push({ id: newId, name: newQrInput.name.trim(), desc: newQrInput.desc, bg: 'bg-pink-50', text: 'text-pink-700' });
+                                    setActiveQr(newId);
+                                }
+                                setQrList(nextList);
+                                await saveQrLocally(nextList, null);
+                                setShowAddQr(false);
+                                showToast("Đã lưu tab QR!");
+                            }, className: 'flex-[2] py-3 bg-pink-600 text-white rounded-xl font-bold text-xs' }, 'Lưu Tab QR')
+                        )
+                    )
+                ),
+
+                showBulkQrModal && h('div', { className: 'fixed inset-0 bg-black/60 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in' },
+                    h('div', { className: 'bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-lg max-h-[90vh] flex flex-col bottom-sheet space-y-3' },
+                        h('div', { className: 'flex justify-between items-center' },
+                            h('h3', { className: 'font-black text-base' }, 'Up Nhiều Ảnh QR Hàng Loạt'),
+                            h('button', { onClick: () => setShowBulkQrModal(false), className: 'p-2 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
+                        ),
+                        h('label', { className: 'btn-native w-full py-3 bg-indigo-600 text-white rounded-2xl font-bold text-xs text-center cursor-pointer' },
+                            'Chọn Nhiều Ảnh QR Từ Thư Viện',
+                            h('input', { type: 'file', accept: 'image/*', multiple: true, className: 'hidden', onChange: async (e) => {
+                                const files = Array.from(e.target.files || []);
+                                const mapped = [];
+                                for (const f of files) {
+                                    const b64 = await compressImageToBase64(f);
+                                    mapped.push({ name: f.name.replace(/\.[^/.]+$/, ''), img: b64, targetId: 'NEW' });
+                                }
+                                setBulkQrItems(mapped);
+                            } })
+                        ),
+                        h('div', { className: 'overflow-y-auto flex-1 space-y-2' },
+                            bulkQrItems.map((item, idx) =>
+                                h('div', { key: idx, className: 'p-2.5 bg-slate-50 border rounded-2xl flex items-center gap-2.5' },
+                                    h('img', { src: item.img, className: 'w-12 h-12 object-contain bg-white rounded-lg border' }),
+                                    h('div', { className: 'flex-1 space-y-1' },
+                                        h('input', { type: 'text', value: item.name, onChange: e => { const n = [...bulkQrItems]; n[idx].name = e.target.value; setBulkQrItems(n); }, className: 'w-full p-1.5 border rounded-lg text-xs font-bold' }),
+                                        h('select', { value: item.targetId, onChange: e => { const n = [...bulkQrItems]; n[idx].targetId = e.target.value; setBulkQrItems(n); }, className: 'w-full p-1.5 border rounded-lg text-xs' },
+                                            h('option', { value: 'NEW' }, '+ Tạo tab mới'),
+                                            qrList.map(q => h('option', { key: q.id, value: q.id }, `Gắn vào tab: ${q.name}`))
+                                        )
+                                    )
+                                )
+                            )
+                        ),
+                        bulkQrItems.length > 0 && h('button', { onClick: async () => {
+                            let nextList = [...qrList], nextImgs = { ...qrImages };
+                            bulkQrItems.forEach((it, idx) => {
+                                if (it.targetId === 'NEW') {
+                                    const id = 'qr_' + Date.now() + '_' + idx;
+                                    nextList.push({ id, name: it.name || 'QR Mới', desc: 'Quét mã QR trên App Quà Tặng VIP.', bg: 'bg-pink-50', text: 'text-pink-700' });
+                                    nextImgs[id] = it.img;
+                                } else {
+                                    nextImgs[it.targetId] = it.img;
+                                }
+                            });
+                            setQrList(nextList); setQrImages(nextImgs);
+                            await saveQrLocally(nextList, nextImgs);
+                            setShowBulkQrModal(false);
+                            showToast(`Đã lưu ${bulkQrItems.length} ảnh QR!`);
+                        }, className: 'w-full py-3 bg-emerald-600 text-white rounded-xl font-bold text-xs' }, `Lưu Tất Cả (${bulkQrItems.length} Ảnh)`)
+                    )
+                ),
+
+                editingOrderModal.isOpen && editingOrderModal.order && h('div', { className: 'fixed inset-0 bg-black/60 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in' },
+                    h('div', { className: 'bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-md bottom-sheet space-y-3' },
+                        h('div', { className: 'flex justify-between items-center' },
+                            h('h3', { className: 'font-black text-base' }, 'Sửa Thông Tin Sản Phẩm'),
+                            h('button', { onClick: () => setEditingOrderModal({ isOpen: false, order: null }), className: 'p-2 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
+                        ),
+                        h('input', { type: 'text', value: editingOrderModal.order.productGroup, onChange: e => setEditingOrderModal({ ...editingOrderModal, order: { ...editingOrderModal.order, productGroup: e.target.value } }), className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' }),
+                        h('div', { className: 'grid grid-cols-2 gap-2' },
+                            h('div', null, h('label', { className: 'text-[10px] font-bold text-slate-400' }, 'Ngày giao'), h('input', { type: 'date', value: editingOrderModal.order.deliveryDate || '', onChange: e => setEditingOrderModal({ ...editingOrderModal, order: { ...editingOrderModal.order, deliveryDate: e.target.value } }), className: 'w-full p-2 border rounded-xl text-xs' })),
+                            h('div', null, h('label', { className: 'text-[10px] font-bold text-slate-400' }, 'Hết hạn BH'), h('input', { type: 'date', value: editingOrderModal.order.warrantyEndDate || '', onChange: e => setEditingOrderModal({ ...editingOrderModal, order: { ...editingOrderModal.order, warrantyEndDate: e.target.value } }), className: 'w-full p-2 border rounded-xl text-xs' }))
+                        ),
+                        h('input', { type: 'text', value: editingOrderModal.order.note || '', onChange: e => setEditingOrderModal({ ...editingOrderModal, order: { ...editingOrderModal.order, note: e.target.value } }), placeholder: 'Ghi chú...', className: 'w-full p-2.5 bg-slate-50 border rounded-xl text-xs' }),
+                        h('button', { onClick: async () => {
+                            const cur = crmOrders.map(o => o.id === editingOrderModal.order.id ? editingOrderModal.order : o);
+                            await saveCrmOrders(cur);
+                            setEditingOrderModal({ isOpen: false, order: null });
+                            showToast("Đã cập nhật đơn hàng!");
+                        }, className: 'w-full py-3 bg-blue-600 text-white rounded-xl font-bold text-xs' }, 'Lưu Thay Đổi')
+                    )
+                ),
+
+                showPolicyModal && h('div', { className: 'fixed inset-0 bg-black/60 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in' },
+                    h('div', { className: 'bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-lg max-h-[90vh] flex flex-col bottom-sheet space-y-3' },
+                        h('div', { className: 'flex justify-between items-center' },
+                            h('h3', { className: 'font-black text-base' }, 'Chỉnh Sửa Mẫu Tin Nhắn CSBH'),
+                            h('button', { onClick: () => setShowPolicyModal(false), className: 'p-2 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
+                        ),
+                        h('div', { className: 'overflow-y-auto flex-1 space-y-3 text-xs' },
+                            h('div', null, h('div', { className: 'font-bold mb-1' }, '1. Hàng Mới 100%:'), h('textarea', { rows: 4, value: tempPolicies.newStd, onChange: e => setTempPolicies({ ...tempPolicies, newStd: e.target.value }), className: 'w-full p-2.5 border rounded-xl' })),
+                            h('div', null, h('div', { className: 'font-bold mb-1' }, '2. Đèn NLMT & Phụ kiện:'), h('textarea', { rows: 3, value: tempPolicies.special1to1, onChange: e => setTempPolicies({ ...tempPolicies, special1to1: e.target.value }), className: 'w-full p-2.5 border rounded-xl' })),
+                            h('div', null, h('div', { className: 'font-bold mb-1' }, '3. Hàng Trưng bày / Đã sử dụng:'), h('textarea', { rows: 4, value: tempPolicies.usedDisplay, onChange: e => setTempPolicies({ ...tempPolicies, usedDisplay: e.target.value }), className: 'w-full p-2.5 border rounded-xl' }))
+                        ),
+                        h('button', { onClick: () => { savePoliciesLocally(tempPolicies); setShowPolicyModal(false); showToast("Đã lưu mẫu CSBH!"); }, className: 'w-full py-3 bg-blue-600 text-white rounded-xl font-bold text-xs' }, 'Lưu Mẫu Tin Nhắn')
+                    )
+                ),
+
                 showAdvisorModal && h('div', { className: 'fixed inset-0 bg-black/60 z-[135] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in' },
                     h('div', { className: 'bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-lg max-h-[90vh] flex flex-col bottom-sheet' },
                         h('div', { className: 'flex justify-between items-center mb-3 shrink-0' },
@@ -2097,7 +2389,6 @@ Cấu trúc:
                     )
                 ),
 
-                // MODAL PHÓNG TO QR
                 zoomedQrModal.isOpen && h('div', { className: 'fixed inset-0 bg-white text-slate-900 z-[220] flex flex-col items-center justify-between p-6 pt-safe pb-safe fade-in' },
                     h('div', { className: 'w-full flex items-center justify-between' },
                         h('span', { className: 'text-xs font-black uppercase text-blue-600' }, 'Quét Mã QR ĐMX'),
@@ -2111,27 +2402,47 @@ Cấu trúc:
                     h('button', { onClick: () => setZoomedQrModal({ isOpen: false, img: '', name: '', desc: '' }), className: 'btn-native w-full max-w-sm py-3.5 bg-slate-900 text-white rounded-2xl font-bold text-xs' }, 'Đóng Màn Hình Quét')
                 ),
 
-                // MODAL QUÉT ẢNH HÓA ĐƠN / JSON
                 showJsonModal && h('div', { className: 'fixed inset-0 bg-black/60 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in' },
-                    h('div', { className: 'bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-lg max-h-[90vh] flex flex-col bottom-sheet' },
-                        h('div', { className: 'flex justify-between items-center mb-3 shrink-0' },
-                            h('h3', { className: 'font-bold text-base text-emerald-800' }, 'Quét Ảnh Hóa Đơn / JSON AI'),
+                    h('div', { className: 'bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-lg max-h-[90vh] flex flex-col bottom-sheet space-y-3' },
+                        h('div', { className: 'flex justify-between items-center shrink-0' },
+                            h('h3', { className: 'font-bold text-base text-emerald-800' }, 'Quét Ảnh Hóa Đơn AI'),
                             h('button', { onClick: () => setShowJsonModal(false), className: 'btn-native p-2 text-slate-400 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
                         ),
-                        h('label', { className: 'btn-native w-full py-3.5 px-4 mb-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 cursor-pointer shrink-0' },
+                        h('label', { className: 'btn-native w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 cursor-pointer shrink-0 shadow-sm' },
                             h('i', { className: 'fa-solid fa-camera text-base' }),
-                            h('span', null, 'Chụp / Chọn Ảnh Hóa Đơn Để AI Lấy JSON'),
-                            h('input', { type: 'file', accept: 'image/*', multiple: true, className: 'hidden', onChange: async (e) => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) { const ex = await extractJsonFromImages(files, 'crm'); if (ex) setJsonInputText(ex); } } })
+                            h('span', null, 'Chụp / Chọn Ảnh Hóa Đơn Để AI Đọc'),
+                            h('input', { type: 'file', accept: 'image/*', multiple: true, className: 'hidden', onChange: async (e) => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) { const ex = await extractJsonFromImages(files, 'crm'); if (ex) { setJsonInputText(ex); setShowRawJsonEditor(false); } } } })
                         ),
-                        h('textarea', { value: jsonInputText, onChange: e => setJsonInputText(e.target.value), placeholder: 'Chuỗi JSON...', className: 'w-full flex-1 min-h-[160px] p-3 bg-slate-50 border rounded-2xl font-mono text-xs mb-4 resize-none' }),
+                        parsedAiPreview && !showRawJsonEditor ? h('div', { className: 'overflow-y-auto flex-1 space-y-2.5 pr-1' },
+                            h('div', { className: 'flex items-center justify-between' },
+                                h('span', { className: 'text-[11px] font-black uppercase text-emerald-700' }, `✓ Đã nhận diện ${parsedAiPreview.length} khách hàng`),
+                                h('button', { type: 'button', onClick: () => setShowRawJsonEditor(true), className: 'text-[11px] font-bold text-slate-500 underline' }, 'Sửa mã JSON')
+                            ),
+                            parsedAiPreview.map((item, idx) =>
+                                h('div', { key: idx, className: 'p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-1.5 text-xs' },
+                                    h('div', { className: 'font-black text-slate-900 text-sm' }, `${item.salutation || 'Anh'} ${item.name || 'Khách Hàng'} — ${item.phone || 'Chưa rõ SĐT'}`),
+                                    item.address && h('div', { className: 'text-[11px] text-slate-600' }, `📍 ${item.address}`),
+                                    h('div', { className: 'pt-1 space-y-1' },
+                                        (item.products || []).map((p, pi) =>
+                                            h('div', { key: pi, className: 'p-2 bg-white rounded-xl border border-emerald-100 flex items-center justify-between gap-2' },
+                                                h('span', { className: 'font-bold text-slate-800' }, p.productName),
+                                                h('span', { className: 'text-[10px] font-black text-emerald-700 shrink-0' }, `BH ${p.warrantyMonths || 12}T`)
+                                            )
+                                        )
+                                    )
+                                )
+                            )
+                        ) : h('div', { className: 'flex-1 flex flex-col space-y-1.5' },
+                            parsedAiPreview && h('button', { type: 'button', onClick: () => setShowRawJsonEditor(false), className: 'self-end text-[11px] font-bold text-blue-600 underline' }, '← Quay lại thẻ xem trước'),
+                            h('textarea', { value: jsonInputText, onChange: e => setJsonInputText(e.target.value), placeholder: 'Hoặc dán chuỗi JSON đơn hàng tại đây...', className: 'w-full flex-1 min-h-[150px] p-3 bg-slate-50 border rounded-2xl font-mono text-xs resize-none' })
+                        ),
                         h('div', { className: 'flex gap-2 shrink-0' },
                             h('button', { onClick: () => setShowJsonModal(false), className: 'btn-native flex-1 py-3 bg-slate-100 rounded-xl font-bold text-xs' }, 'Hủy'),
-                            h('button', { onClick: handleProcessJsonImport, className: 'btn-native flex-[2] py-3 bg-emerald-600 text-white rounded-xl font-bold text-xs' }, 'Xử Lý & Lưu')
+                            h('button', { onClick: handleProcessJsonImport, className: 'btn-native flex-[2] py-3 bg-emerald-600 text-white rounded-xl font-bold text-xs shadow-sm' }, 'Xác Nhận & Lưu Ngay')
                         )
                     )
                 ),
 
-                // MODAL CÀI ĐẶT CLOUD
                 showCloudModal && h('div', { className: 'fixed inset-0 bg-black/60 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in' },
                     h('div', { className: 'bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-safe w-full max-w-md max-h-[90vh] flex flex-col bottom-sheet' },
                         h('div', { className: 'flex justify-between items-center mb-3 shrink-0' },
@@ -2163,7 +2474,6 @@ Cấu trúc:
                     )
                 ),
 
-                // MODAL XÁC NHẬN
                 confirmModal.isOpen && h('div', { className: 'fixed inset-0 bg-black/60 z-[120] flex items-center justify-center p-4' },
                     h('div', { className: 'bg-white rounded-3xl p-5 w-full max-w-sm text-center' },
                         h('h4', { className: 'font-black text-base mb-2' }, 'Xác Nhận'),
@@ -2179,9 +2489,6 @@ Cấu trúc:
             );
         };
 
-        // =========================================================================
-        // COMPONENT NHÚNG ĐỔ SỐ CÁ NHÂN (TRUE LAZY-MOUNT + KEEP-ALIVE KHÔNG GIẬT)
-        // =========================================================================
         const DosoOriginalEmbed = React.memo(({ isActive, darkMode, unifiedGasUrl }) => {
             const iframeRef = useRef(null);
             const [dosoHtmlSrc, setDosoHtmlSrc] = useState('');
@@ -2232,7 +2539,7 @@ Cấu trúc:
         ReactDOM.createRoot(document.getElementById('root')).render(h(MainApp));
     </script>
 
-    <!-- MÃ NGUỒN NGUYÊN BẢN 100% CỦA DASHBOARD ĐỔ SỐ CÁ NHÂN -->
+    <!-- MÃ NGUỒN NGUYÊN BẢN 100% CỦA DASHBOARD ĐỔ SỐ CÁ NHÂN (GỌN HEADER KÉP) -->
     <script type="text/plain" id="doso-source-template">
 <!DOCTYPE html>
 <html lang="vi">
@@ -2271,52 +2578,49 @@ Cấu trúc:
     </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased pb-24 transition-colors duration-200">
-    <header class="bg-gradient-to-r from-slate-950 via-navy-900 to-navy-800 text-white shadow-lg sticky top-0 z-30 border-b border-white/10">
-        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 text-[10px] sm:text-xs font-extrabold px-2 py-0.5 rounded-md uppercase tracking-wider">ĐMX 3797</span>
-                    <span id="badgeDate" class="bg-sky-500/20 border border-sky-400/30 text-sky-200 text-[11px] sm:text-xs font-medium px-2 py-0.5 rounded-full">Ngày 8/31 • Còn 23 ngày</span>
-                    <span id="badgeLastSync" class="bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[10px] sm:text-xs font-medium px-2 py-0.5 rounded-full hidden">Đổ số: --</span>
-                </div>
-                <h1 id="mainHeaderTitle" class="text-base sm:text-xl font-bold mt-1 tracking-tight truncate">Thi Đua Ngành Hàng — Thuận (168806)</h1>
+    <!-- THANH CÔNG CỤ GỌN 1 TẦNG TỐI ƯU KHÔNG GIAN MÀN HÌNH -->
+    <header class="bg-gradient-to-r from-slate-950 via-navy-900 to-navy-800 text-white shadow-md sticky top-0 z-30 border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
+                <span class="bg-amber-400 text-slate-950 text-[10px] font-extrabold px-1.5 py-0.5 rounded uppercase">ĐMX 3797</span>
+                <span id="badgeDate" class="bg-sky-500/20 border border-sky-400/30 text-sky-200 text-[11px] font-semibold px-2 py-0.5 rounded-full">Ngày 8/31 • Còn 23 ngày</span>
+                <span id="badgeLastSync" class="bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[10px] font-medium px-2 py-0.5 rounded-full hidden">Đổ số: --</span>
             </div>
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button type="button" onclick="syncFromGoogleDrive()" class="hidden sm:inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-md">
-                    <svg id="syncDriveHeaderIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                    <span>Đồng Bộ Drive</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="syncFromGoogleDrive()" class="hidden sm:inline-flex items-center gap-1 bg-amber-400 text-slate-950 font-extrabold text-xs px-3 py-1.5 rounded-xl">
+                    <svg id="syncDriveHeaderIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span>Đồng Bộ</span>
                 </button>
-                <button type="button" onclick="openPasteModal()" class="inline-flex items-center gap-1 bg-emerald-500 text-white font-semibold text-xs px-2.5 sm:px-3.5 py-2 rounded-xl shadow-md">JSON</button>
-                <button type="button" onclick="openHistoryModal()" class="hidden sm:inline-flex items-center gap-1 bg-sky-500/20 text-sky-100 font-semibold text-xs px-3 py-2 rounded-xl border border-sky-400/30">Lịch Sử (<span id="historyCountBadge">0</span>)</button>
-                <button type="button" onclick="openFormExportModal()" class="hidden sm:inline-flex items-center gap-1 bg-white/15 text-white font-semibold text-xs px-3 py-2 rounded-xl border border-white/20">Form Ca</button>
-                <button type="button" onclick="openAiCoachModal('lead_push')" class="hidden sm:inline-flex items-center gap-1 bg-gradient-to-r from-rose-500 to-orange-500 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-md">📢 Lead Push</button>
-                <button type="button" onclick="openAiCoachModal('shift_plan')" class="hidden sm:inline-flex items-center gap-1 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-md">✨ AI Chiến Thuật</button>
-                <button type="button" onclick="openSettingsModal()" class="p-2 bg-white/10 text-slate-200 rounded-xl border border-white/15">⚙️</button>
+                <button type="button" onclick="openPasteModal()" class="inline-flex items-center bg-emerald-500 text-white font-bold text-[11px] px-2.5 py-1.5 rounded-xl">JSON</button>
+                <button type="button" onclick="openHistoryModal()" class="hidden sm:inline-flex items-center bg-sky-500/20 text-sky-100 font-semibold text-xs px-2.5 py-1.5 rounded-xl border border-sky-400/30">Lịch Sử (<span id="historyCountBadge">0</span>)</button>
+                <button type="button" onclick="openFormExportModal()" class="hidden sm:inline-flex items-center bg-white/15 text-white font-semibold text-xs px-2.5 py-1.5 rounded-xl border border-white/20">Form Ca</button>
+                <button type="button" onclick="openAiCoachModal('lead_push')" class="hidden sm:inline-flex items-center bg-rose-500 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl">📢 Push</button>
+                <button type="button" onclick="openAiCoachModal('shift_plan')" class="hidden sm:inline-flex items-center bg-indigo-500 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl">✨ AI</button>
+                <button type="button" onclick="openSettingsModal()" class="p-1.5 bg-white/10 text-slate-200 rounded-xl border border-white/15 text-xs">⚙️</button>
+            </div>
+        </div>
+        <div class="sm:hidden bg-slate-900/90 px-2 py-1.5 border-t border-white/10">
+            <div class="grid grid-cols-5 gap-1">
+                <button type="button" onclick="syncFromGoogleDrive()" class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[10px]">
+                    <svg id="syncDriveMobileIcon" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span>Đồng Bộ</span>
+                </button>
+                <button type="button" onclick="openAiCoachModal('lead_push')" class="py-1.5 rounded-lg bg-rose-600 text-white font-bold text-[10px]">📢 Push</button>
+                <button type="button" onclick="openHistoryModal()" class="py-1.5 rounded-lg bg-white/10 text-white font-semibold text-[10px]">🕒 Lịch (<span id="mobileHistoryBadge">0</span>)</button>
+                <button type="button" onclick="openFormExportModal()" class="py-1.5 rounded-lg bg-white/10 text-white font-semibold text-[10px]">📋 Form</button>
+                <button type="button" onclick="openAiCoachModal('shift_plan')" class="py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-[10px]">✨ AI</button>
             </div>
         </div>
     </header>
 
-    <div class="sm:hidden bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-2 py-1.5 sticky top-[58px] z-20 shadow-xs">
-        <div class="grid grid-cols-5 gap-1">
-            <button type="button" onclick="syncFromGoogleDrive()" class="flex flex-col items-center justify-center py-1 px-1 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-extrabold text-[9px]">
-                <svg id="syncDriveMobileIcon" class="w-3.5 h-3.5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                Đồng Bộ
-            </button>
-            <button type="button" onclick="openAiCoachModal('lead_push')" class="flex flex-col items-center justify-center py-1 px-1 rounded-xl bg-rose-600 text-white font-bold text-[9px]">📢<span>Push Lead</span></button>
-            <button type="button" onclick="openHistoryModal()" class="flex flex-col items-center justify-center py-1 px-1 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-[9px]">🕒<span>Lịch Sử (<span id="mobileHistoryBadge">0</span>)</span></button>
-            <button type="button" onclick="openFormExportModal()" class="flex flex-col items-center justify-center py-1 px-1 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-[9px]">📋<span>Form Ca</span></button>
-            <button type="button" onclick="openAiCoachModal('shift_plan')" class="flex flex-col items-center justify-center py-1 px-1 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-[9px]">✨<span>AI Tư Vấn</span></button>
-        </div>
-    </div>
-
-    <div id="toast" class="fixed top-28 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 hidden">
+    <div id="toast" class="fixed top-24 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 hidden">
         <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2.5 text-xs font-medium">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             <span id="toastMsg">Đã cập nhật!</span>
         </div>
     </div>
 
-    <main class="max-w-7xl mx-auto px-3.5 sm:px-6 mt-3.5 space-y-4">
+    <main class="max-w-7xl mx-auto px-3.5 sm:px-6 mt-3 space-y-4">
         <section class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
                 <div>
@@ -2893,23 +3197,39 @@ Cấu trúc:
             isSyncingDrive = true;
             [document.getElementById('syncDriveHeaderIcon'), document.getElementById('syncDriveMobileIcon')].forEach(ic => ic && ic.classList.add('animate-spin'));
             try {
-                // Gọi chung 1 link Apps Script hợp nhất với tham số module=doso
                 const sep = appsScriptUrl.includes('?') ? '&' : '?';
                 const resp = await fetch(appsScriptUrl + sep + 'module=doso&_t=' + Date.now());
                 const payload = await resp.json();
-                if (payload && payload.ok === false && payload.message) {
-                    if (!silent) showToast(payload.message);
+                if (!payload || payload.ok === false) {
+                    if (!silent) showToast((payload && payload.message) ? payload.message : 'Chưa đọc được số liệu từ Drive!');
+                    return;
                 }
+
+                const hasValidCategories = Array.isArray(payload.categories) && payload.categories.length >= 5;
+                const hasValidTeam = Array.isArray(payload.team_ranking) && payload.team_ranking.length > 1;
+                const incomingRev = typeof payload.doanh_thu_lk === 'number' ? payload.doanh_thu_lk : 0;
+
+                if (!hasValidCategories && incomingRev === 0 && appState.currTotalRevenue > 0) {
+                    if (!silent) showToast('File "' + (payload.file_name || 'Drive') + '" chưa có số mới — giữ nguyên số hiện tại!');
+                    return;
+                }
+
                 if (Number(payload.ngay_da_chay) >= 1 && !isManualDayOverride) appState.daysPassed = Number(payload.ngay_da_chay);
                 if (Number(payload.tong_ngay_thang) >= 28 && !isManualDayOverride) appState.daysInMonth = Number(payload.tong_ngay_thang);
                 if (Number(payload.tong_target) > 0) appState.totalTarget = Number(payload.tong_target);
-                if (typeof payload.doanh_thu_lk === 'number') { appState.prevTotalRevenue = appState.currTotalRevenue; appState.currTotalRevenue = payload.doanh_thu_lk; }
-                if (typeof payload.ty_le_tra_cham === 'number') appState.myInstallmentRate = payload.ty_le_tra_cham;
-                if (typeof payload.nganh_dat_100 === 'number') appState.myCompleted100 = Math.round(payload.nganh_dat_100);
+                if (incomingRev > 0 || appState.currTotalRevenue === 0) {
+                    appState.prevTotalRevenue = appState.currTotalRevenue;
+                    appState.currTotalRevenue = incomingRev;
+                }
+                if (typeof payload.ty_le_tra_cham === 'number' && payload.ty_le_tra_cham > 0) appState.myInstallmentRate = payload.ty_le_tra_cham;
+                if (typeof payload.nganh_dat_100 === 'number' && payload.nganh_dat_100 > 0) appState.myCompleted100 = Math.round(payload.nganh_dat_100);
                 if (Number(payload.so_nv_chinh_thuc || payload.so_nv_chia_target) >= 1) appState.officialTargetEmpCount = Math.round(Number(payload.so_nv_chinh_thuc || payload.so_nv_chia_target));
-                if (Array.isArray(payload.team_ranking)) { teamRanking = payload.team_ranking; appState.totalStoreEmpCount = payload.team_ranking.length; }
+                if (hasValidTeam) {
+                    teamRanking = payload.team_ranking;
+                    appState.totalStoreEmpCount = payload.team_ranking.length;
+                }
                 if (Array.isArray(payload.history_cloud)) mergeCloudHistoryIntoLocal(payload.history_cloud);
-                if (Array.isArray(payload.categories) && payload.categories.length >= 5) {
+                if (hasValidCategories) {
                     const oldMap = new Map(appState.items.map(it => [normalizeText(it.name), it]));
                     appState.items = payload.categories.map((c, idx) => {
                         const ex = oldMap.get(normalizeText(c.name));
@@ -2920,7 +3240,7 @@ Cấu trúc:
                 appState.lastSyncLabel = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
                 const sb = document.getElementById('badgeLastSync'); if (sb) { sb.textContent = 'Đổ số: ' + appState.lastSyncLabel; sb.classList.remove('hidden'); }
                 saveState(); recordSnapshotToHistory(false, ['Đồng bộ Drive']); renderTable();
-                if (!silent && payload.ok !== false) showToast('Đồng bộ Drive thành công!');
+                if (!silent) showToast('Đồng bộ xong (' + (payload.sheet_name || 'Drive') + ' • ' + (teamRanking.length || 1) + ' NV)!');
             } catch (e) { if (!silent) showToast('Lỗi kết nối Apps Script!'); }
             finally { isSyncingDrive = false; [document.getElementById('syncDriveHeaderIcon'), document.getElementById('syncDriveMobileIcon')].forEach(ic => ic && ic.classList.remove('animate-spin')); }
         }

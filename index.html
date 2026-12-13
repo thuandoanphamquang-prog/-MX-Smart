@@ -107,7 +107,7 @@
         const { useState, useEffect, useMemo, useRef, useCallback } = React;
         const h = React.createElement;
 
-        const APP_VERSION = "v9.3 Real-Life Polish";
+        const APP_VERSION = "v9.4 Smart Sync";
         const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzab-OMZStAsoXJxFKcwmEreCd6hvXdvT5nKprZWWTf_60WhGFFCNsPllNR-Xj5H0nO/exec";
         const DEFAULT_GITHUB_PAGES_URL = "https://thuandoanphamquang-prog.github.io/-MX-Smart/";
         const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6IQ333rHCI004IsrYaaTw9kYVt7nQ7C7dsJ3FYpFQnbMw";
@@ -702,7 +702,6 @@
             const [crmContacts, setCrmContacts] = useState([]);
             const setCrmTab = setActiveScreen;
 
-            // TỐI ƯU HIỆU NĂNG O(1) BẰNG MAP THAY VÌ LỌC LỒNG NHAU
             const activeCustomers = useMemo(() => crmCustomers.filter(c => !c.deletedAt), [crmCustomers]);
             const deletedCustomers = useMemo(() => crmCustomers.filter(c => c.deletedAt), [crmCustomers]);
             const activeCustomerIds = useMemo(() => new Set(activeCustomers.map(c => c.id)), [activeCustomers]);
@@ -2539,7 +2538,7 @@ Cấu trúc:
         ReactDOM.createRoot(document.getElementById('root')).render(h(MainApp));
     </script>
 
-    <!-- MÃ NGUỒN NGUYÊN BẢN 100% CỦA DASHBOARD ĐỔ SỐ CÁ NHÂN (GỌN HEADER KÉP) -->
+    <!-- MÃ NGUỒN NGUYÊN BẢN 100% CỦA DASHBOARD ĐỔ SỐ CÁ NHÂN (CHỐNG TRÙNG LỊCH SỬ & XÓA MỐC CŨ) -->
     <script type="text/plain" id="doso-source-template">
 <!DOCTYPE html>
 <html lang="vi">
@@ -2578,7 +2577,6 @@ Cấu trúc:
     </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased pb-24 transition-colors duration-200">
-    <!-- THANH CÔNG CỤ GỌN 1 TẦNG TỐI ƯU KHÔNG GIAN MÀN HÌNH -->
     <header class="bg-gradient-to-r from-slate-950 via-navy-900 to-navy-800 text-white shadow-md sticky top-0 z-30 border-b border-white/10">
         <div class="max-w-7xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
             <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
@@ -2848,8 +2846,42 @@ Cấu trúc:
     <!-- Modals -->
     <div id="pasteModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4"><div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-4 space-y-3"><div class="flex justify-between font-bold"><span>Cập Nhật Số Mới Bằng JSON</span><button onclick="closePasteModal()">✕</button></div><button onclick="copyGeminiPrompt()" class="px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-bold">Copy Lệnh Gemini</button><textarea id="geminiPromptBox" rows="3" readonly class="w-full p-2 text-xs font-mono border rounded-lg">Cập nhật dữ liệu LŨY KẾ mới nhất từ file SK THI ĐUA LUỸ KẾ trên Drive cho Đoàn Phạm Quang Thuận (168806) và xuất duy nhất 1 khối JSON chuẩn gồm đủ tất cả ngành hàng, tỷ lệ TRẢ CHẬM cuối sheet và Tổng kết ngành hàng đạt >= 100%.</textarea><textarea id="pasteArea" rows="5" placeholder="Dán JSON vào đây..." class="w-full p-2.5 font-mono text-xs border rounded-xl"></textarea><div class="flex justify-end gap-2"><button onclick="closePasteModal()" class="px-4 py-2 text-xs">Hủy</button><button onclick="processPastedData()" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">Lưu JSON</button></div></div></div>
     <div id="exportModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4"><div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-4 space-y-3"><div class="flex justify-between font-bold"><span>Form Target Ca</span><button onclick="closeExportModal()">✕</button></div><textarea id="exportTextArea" rows="12" readonly class="w-full p-3 text-xs font-mono border rounded-xl"></textarea><div class="flex justify-end gap-2"><button onclick="closeExportModal()" class="px-4 py-2 text-xs">Đóng</button><button onclick="copyExportForm()" class="px-4 py-2 bg-navy-800 text-white rounded-xl text-xs font-bold">Copy Form</button></div></div></div>
-    <div id="historyModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4"><div class="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full p-4 space-y-3 max-h-[90vh] overflow-y-auto"><div class="flex justify-between font-bold"><span>Lịch Sử Đồng Bộ (45 Ngày) — <span id="historyModalTotal">0</span> mốc</span><button onclick="closeHistoryModal()">✕</button></div><div class="flex gap-2"><button onclick="saveManualSnapshot()" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">+ Lưu mốc</button><button onclick="pullHistoryFromDrive()" class="px-3 py-1.5 bg-amber-400 text-slate-950 rounded-lg text-xs font-bold">Tải Từ Drive</button><button onclick="pushAllLocalHistoryToCloud()" class="px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-bold">Đẩy Lên Sheet</button></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3"><div id="historyListContainer" class="space-y-2 max-h-60 overflow-y-auto"></div><div id="historyDetailContainer" class="space-y-2"></div></div></div></div>
-    <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4"><div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-4 space-y-3 text-xs"><div class="flex justify-between font-bold text-sm"><span>Link Apps Script Hợp Nhất</span><button onclick="closeSettingsModal()">✕</button></div><p class="text-[11px] text-slate-500">Dùng chung đường link với mục Cài đặt Cloud của Trợ lý ĐMX.</p><input id="appsScriptUrlInput" type="url" class="w-full p-2.5 font-mono border rounded-xl"><div class="flex gap-2"><button onclick="saveAppsScriptUrl();syncFromGoogleDrive();" class="flex-1 py-2 bg-amber-500 text-slate-950 font-bold rounded-xl">Lưu & Đồng Bộ</button><button onclick="resetShiftChecks()" class="py-2 px-3 bg-slate-200 rounded-xl font-bold">Xóa Tick Ca</button></div></div></div>
+    
+    <!-- MODAL LỊCH SỬ NÂNG CẤP: CÓ NÚT XÓA TỪNG MỐC & DỌN MỐC TRÙNG -->
+    <div id="historyModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full p-4 space-y-3 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center font-bold">
+                <span>Lịch Sử Đồng Bộ (45 Ngày) — <span id="historyModalTotal">0</span> mốc</span>
+                <button onclick="closeHistoryModal()" class="p-1.5 text-slate-400 hover:text-slate-700">✕</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="saveManualSnapshot()" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">+ Lưu mốc hiện tại</button>
+                <button onclick="deduplicateHistoryList()" class="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-bold">🧹 Dọn Mốc Trùng Ngày</button>
+                <button onclick="pullHistoryFromDrive()" class="px-3 py-1.5 bg-amber-400 text-slate-950 rounded-lg text-xs font-bold">Tải Từ Sheet</button>
+                <button onclick="pushAllLocalHistoryToCloud()" class="px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-bold">Đẩy Lên Sheet</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div id="historyListContainer" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+                <div id="historyDetailContainer" class="space-y-2 max-h-72 overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-4 space-y-3 text-xs">
+            <div class="flex justify-between font-bold text-sm"><span>Link Apps Script & Chẩn Đoán Drive</span><button onclick="closeSettingsModal()">✕</button></div>
+            <input id="appsScriptUrlInput" type="url" class="w-full p-2.5 font-mono border rounded-xl">
+            <div class="flex gap-2">
+                <button onclick="saveAppsScriptUrl();syncFromGoogleDrive(false);" class="flex-1 py-2 bg-amber-500 text-slate-950 font-bold rounded-xl">Lưu & Đồng Bộ</button>
+                <button onclick="resetShiftChecks()" class="py-2 px-3 bg-slate-200 dark:bg-slate-800 rounded-xl font-bold">Xóa Tick Ca</button>
+            </div>
+            <div class="pt-2 border-t space-y-1.5">
+                <div class="font-bold text-slate-500">Thông tin đọc từ Google Drive gần nhất:</div>
+                <textarea id="driveDiagBox" rows="5" readonly placeholder="Bấm Đồng Bộ để xem thông tin file/sheet và danh sách NV đọc được từ Drive..." class="w-full p-2 font-mono text-[10px] bg-slate-50 dark:bg-slate-950 border rounded-xl"></textarea>
+            </div>
+        </div>
+    </div>
+
     <div id="aiCoachModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4"><div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-4 space-y-3 max-h-[92vh] overflow-y-auto"><div class="flex justify-between font-bold"><span>✨ AI Chiến Thuật & Lead Push Sale</span><button onclick="closeAiCoachModal()">✕</button></div><div class="grid grid-cols-2 gap-1.5"><button onclick="runAiCoachMode('lead_push')" data-aimode="lead_push" class="ai-mode-btn py-2 rounded-xl text-xs font-bold bg-rose-600 text-white">📢 Lead Push Sale</button><button onclick="runAiCoachMode('shift_plan')" data-aimode="shift_plan" class="ai-mode-btn py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">🎯 Kế Hoạch Ca</button></div><div id="leadCategoryPickerPanel" class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 space-y-2"><div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold"><span>Ngành Lead (<span id="leadSelectedCountBadge">0</span>) • <span id="leadTotalTeamCountPill">Tổng: 9 NV</span></span><div class="flex items-center gap-1"><span>K1:</span><input id="leadOfficialEmpCountInput" type="number" value="8" onchange="updateLeadOfficialEmpOverride(this.value)" class="w-10 text-center border rounded"><span>NV</span><button onclick="openLeadSnapshotModal()" class="px-2.5 py-1 bg-amber-400 text-slate-950 rounded-lg">📸 Chụp Ảnh</button></div></div><div id="leadCategoryChipsList" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div></div><textarea id="aiCoachOutputBox" rows="10" readonly class="w-full p-3 text-xs border rounded-xl"></textarea><div class="flex justify-end gap-2"><button id="btnSnapshotInFooter" onclick="openLeadSnapshotModal()" class="px-3 py-2 bg-amber-400 text-slate-950 rounded-xl text-xs font-bold">📸 Ảnh Bảng Số</button><button onclick="copyAiCoachResult()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold">Copy Tin Nhắn</button></div></div></div>
     <div id="leadSnapshotModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 flex items-center justify-center p-4"><div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-4 space-y-3 max-h-[92vh] overflow-y-auto"><div class="flex justify-between font-bold"><span>📸 Ảnh Bảng Số Push Sale</span><button onclick="closeLeadSnapshotModal()">✕</button></div><img id="leadSnapshotPreviewImg" class="w-full rounded-xl border"><div class="flex justify-end gap-2"><button onclick="downloadLeadSnapshotPng()" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold">⬇️ Tải PNG</button><button onclick="copyLeadSnapshotImage()" class="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold">📋 Copy Ảnh Gửi Zalo</button></div></div></div>
 
@@ -3020,22 +3052,142 @@ Cấu trúc:
             return { rank: idx >= 0 ? idx + 1 : 1, total: members.length, nextPeer, needToNext: nextPeer ? Math.max(0, Number((nextPeer.catVal - it.curr + step).toFixed(it.unit === 'SL' ? 0 : 2))) : 0, topPeer: members[0] || null, members };
         }
 
-        function loadHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch (e) { return []; } }
-        function saveHistory(list) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify((list || []).slice(0, 60))); updateHistoryBadges((list || []).length); } catch (e) {} }
-        function updateHistoryBadges(c) { ['historyCountBadge', 'mobileHistoryBadge'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = c; }); }
-        function recordSnapshotToHistory(isManual = false, summary = []) {
-            const now = new Date(), dataMap = {};
-            appState.items.forEach(it => { dataMap[it.name] = it.curr; });
-            const entry = { id: (isManual ? 'manual_' : 'auto_') + Date.now(), timestamp: Date.now(), dateLabel: 'Ngày ' + appState.daysPassed + '/' + appState.daysInMonth + ' (' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0') + ')', daysPassed: appState.daysPassed, daysInMonth: appState.daysInMonth, monthPrefix: appState.monthPrefix, totalTarget: appState.totalTarget, currTotalRevenue: appState.currTotalRevenue, changedSummary: summary, data: dataMap };
-            saveHistory([entry, ...loadHistory()]);
-            if (appsScriptUrl) fetch(appsScriptUrl, { method: 'POST', mode: 'cors', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'save_history', entry }) }).catch(() => {});
+        // --- QUẢN LÝ LỊCH SỬ THÔNG MINH (CHỐNG TRÙNG LẶP & XÓA MỐC CŨ) ---
+        function loadHistory() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+                return Array.isArray(raw) ? raw.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)) : [];
+            } catch (e) { return []; }
         }
+        function saveHistory(list) {
+            try {
+                const clean = (list || []).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 60);
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(clean));
+                updateHistoryBadges(clean.length);
+            } catch (e) {}
+        }
+        function updateHistoryBadges(c) { ['historyCountBadge', 'mobileHistoryBadge'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = c; }); }
+
+        function isSameDataSnapshot(snapA, snapB) {
+            if (!snapA || !snapB) return false;
+            if (Math.abs((snapA.currTotalRevenue || 0) - (snapB.currTotalRevenue || 0)) > 0.005) return false;
+            const dataA = snapA.data || {};
+            const dataB = snapB.data || {};
+            const keys = new Set([...Object.keys(dataA), ...Object.keys(dataB)]);
+            for (const k of keys) {
+                if (Math.abs((Number(dataA[k]) || 0) - (Number(dataB[k]) || 0)) > 0.005) return false;
+            }
+            return true;
+        }
+
+        function recordSnapshotToHistory(isManual = false, summary = []) {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const dataMap = {};
+            appState.items.forEach(it => { dataMap[it.name] = it.curr; });
+
+            const entry = {
+                id: (isManual ? 'manual_' : 'auto_' + appState.monthPrefix + '_d' + appState.daysPassed + '_') + now.getTime(),
+                timestamp: now.getTime(),
+                dateLabel: `Ngày ${appState.daysPassed}/${appState.daysInMonth} (${pad(now.getHours())}:${pad(now.getMinutes())} - ${pad(now.getDate())}/${pad(now.getMonth() + 1)})`,
+                daysPassed: appState.daysPassed,
+                daysInMonth: appState.daysInMonth,
+                monthPrefix: appState.monthPrefix,
+                totalTarget: appState.totalTarget,
+                currTotalRevenue: appState.currTotalRevenue,
+                changedSummary: summary,
+                data: dataMap
+            };
+
+            const existingList = loadHistory();
+
+            if (!isManual) {
+                // 1. Nếu giống hệt mốc mới nhất thì bỏ qua không lưu thêm
+                if (existingList.length > 0 && isSameDataSnapshot(existingList[0], entry)) {
+                    return null;
+                }
+                // 2. Gom gọn: mỗi ngày chỉ giữ 1 mốc tự động mới nhất (xóa các mốc auto trùng ngày cũ)
+                const oldSameDayIds = existingList
+                    .filter(x => !String(x.id).startsWith('manual_') && x.daysPassed === appState.daysPassed && x.monthPrefix === appState.monthPrefix)
+                    .map(x => x.id);
+
+                const filteredList = existingList.filter(x => !oldSameDayIds.includes(x.id));
+                saveHistory([entry, ...filteredList]);
+
+                // Xóa mốc trùng ngày trên Cloud nếu có
+                if (appsScriptUrl && oldSameDayIds.length > 0) {
+                    oldSameDayIds.forEach(oldId => {
+                        const sep = appsScriptUrl.includes('?') ? '&' : '?';
+                        fetch(appsScriptUrl + sep + 'action=delete_history&id=' + encodeURIComponent(oldId), { method: 'GET', mode: 'cors', credentials: 'omit' }).catch(() => {});
+                    });
+                }
+            } else {
+                saveHistory([entry, ...existingList]);
+            }
+
+            if (appsScriptUrl) {
+                fetch(appsScriptUrl, {
+                    method: 'POST',
+                    mode: 'cors',
+                    credentials: 'omit',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'save_history', entry })
+                }).catch(() => {});
+            }
+            return entry;
+        }
+
+        function deduplicateHistoryList() {
+            const list = loadHistory();
+            if (list.length === 0) return showToast('Lịch sử đang trống!');
+            const kept = [];
+            const seenDayKeys = new Set();
+            const removedIds = [];
+
+            list.forEach(item => {
+                if (String(item.id).startsWith('manual_')) {
+                    kept.push(item);
+                    return;
+                }
+                const dayKey = `${item.monthPrefix || 'T'}_d${item.daysPassed}`;
+                if (!seenDayKeys.has(dayKey)) {
+                    seenDayKeys.add(dayKey);
+                    kept.push(item);
+                } else {
+                    removedIds.push(item.id);
+                }
+            });
+
+            saveHistory(kept);
+            renderHistoryModal();
+            if (appsScriptUrl && removedIds.length > 0) {
+                removedIds.forEach(id => {
+                    const sep = appsScriptUrl.includes('?') ? '&' : '?';
+                    fetch(appsScriptUrl + sep + 'action=delete_history&id=' + encodeURIComponent(id), { method: 'GET', mode: 'cors', credentials: 'omit' }).catch(() => {});
+                });
+            }
+            showToast(removedIds.length > 0 ? `Đã dọn sạch ${removedIds.length} mốc trùng ngày!` : 'Lịch sử đã gọn, không có mốc trùng!');
+        }
+
+        async function deleteHistorySnapshot(id) {
+            const next = loadHistory().filter(x => x.id !== id);
+            if (selectedHistoryId === id) selectedHistoryId = next[0] ? next[0].id : null;
+            saveHistory(next);
+            renderHistoryModal();
+            renderTable();
+            if (appsScriptUrl) {
+                const sep = appsScriptUrl.includes('?') ? '&' : '?';
+                fetch(appsScriptUrl + sep + 'action=delete_history&id=' + encodeURIComponent(id), { method: 'GET', mode: 'cors', credentials: 'omit' }).catch(() => {});
+            }
+            showToast('Đã xóa mốc lịch sử!');
+        }
+
         function mergeCloudHistoryIntoLocal(cloudList) {
             if (!Array.isArray(cloudList)) return;
             const map = new Map();
             loadHistory().forEach(x => map.set(x.id, x));
             cloudList.forEach(x => { if (x && x.id && x.data) map.set(x.id, x); });
-            saveHistory(Array.from(map.values()).sort((a, b) => b.timestamp - a.timestamp));
+            saveHistory(Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)));
         }
         async function pullHistoryFromDrive() { await syncFromGoogleDrive(false); renderHistoryModal(); }
         async function pushAllLocalHistoryToCloud() {
@@ -3089,7 +3241,7 @@ Cấu trúc:
 
             const base = resolveCompareBaseline();
             const sel = document.getElementById('compareRefSelect');
-            if (sel) sel.innerHTML = '<option value="auto">Tự động (Ngày liền kề trước)</option>' + loadHistory().map(h => '<option value="' + escapeHtml(h.id) + '" ' + (compareRefId === h.id ? 'selected' : '') + '>' + escapeHtml(h.dateLabel) + '</option>').join('');
+            if (sel) sel.innerHTML = '<option value="auto">Tự động (Ngày liền kề trước)</option>' + loadHistory().map(h => '<option value="' + escapeHtml(h.id) + '" ' + (compareRefId === h.id ? 'selected' : '') + '>' + escapeHtml(h.dateLabel) + ' — ' + formatNum(h.currTotalRevenue) + 'tr</option>').join('');
 
             const q = normalizeText(document.getElementById('searchInput').value);
             const sortBy = document.getElementById('sortSelect').value;
@@ -3200,6 +3352,13 @@ Cấu trúc:
                 const sep = appsScriptUrl.includes('?') ? '&' : '?';
                 const resp = await fetch(appsScriptUrl + sep + 'module=doso&_t=' + Date.now());
                 const payload = await resp.json();
+
+                const diagBox = document.getElementById('driveDiagBox');
+                if (diagBox && payload) {
+                    const teamPreview = Array.isArray(payload.team_ranking) ? payload.team_ranking.map(t => `${t.name}(${t.id}): ${t.revenue}tr | TC:${t.installmentRate}%`).join('\n') : 'Không có';
+                    diagBox.value = `File: ${payload.file_name || '?'}\nSheet: ${payload.sheet_name || '?'}\nTarget: ${payload.tong_target} | DT LK: ${payload.doanh_thu_lk} | Trả chậm: ${payload.ty_le_tra_cham}%\nNgành khớp: ${payload.categories ? payload.categories.length : 0}\n--- Danh sách NV ---\n${teamPreview}`;
+                }
+
                 if (!payload || payload.ok === false) {
                     if (!silent) showToast((payload && payload.message) ? payload.message : 'Chưa đọc được số liệu từ Drive!');
                     return;
@@ -3212,6 +3371,37 @@ Cấu trúc:
                 if (!hasValidCategories && incomingRev === 0 && appState.currTotalRevenue > 0) {
                     if (!silent) showToast('File "' + (payload.file_name || 'Drive') + '" chưa có số mới — giữ nguyên số hiện tại!');
                     return;
+                }
+
+                // Kiểm tra xem dữ liệu mới có thực sự khác dữ liệu hiện tại trên máy không
+                let hasAnyNumberChanged = false;
+                if (Math.abs(incomingRev - (appState.currTotalRevenue || 0)) > 0.005) hasAnyNumberChanged = true;
+                if (typeof payload.ty_le_tra_cham === 'number' && payload.ty_le_tra_cham > 0 && Math.abs(payload.ty_le_tra_cham - (appState.myInstallmentRate || 0)) > 0.005) hasAnyNumberChanged = true;
+
+                const changedList = [];
+                if (hasValidCategories) {
+                    const oldMap = new Map(appState.items.map(it => [normalizeText(it.name), it]));
+                    appState.items = payload.categories.map((c, idx) => {
+                        const ex = oldMap.get(normalizeText(c.name));
+                        const oldVal = ex ? ex.curr : 0;
+                        const newVal = Number(c.curr) || 0;
+                        if (Math.abs(newVal - oldVal) > 0.005) {
+                            hasAnyNumberChanged = true;
+                            changedList.push((ex ? ex.short : c.name) + ': ' + formatNum(newVal, c.unit || 'Tr.đ'));
+                        }
+                        return {
+                            stt: idx + 1,
+                            name: c.name,
+                            short: ex ? ex.short : c.name.replace(/^T\d+\s*-\s*/i, ''),
+                            unit: c.unit || 'Tr.đ',
+                            target: Number(c.target) || 0,
+                            storeLk: c.store_lk,
+                            prev: oldVal,
+                            curr: newVal,
+                            note: ex ? ex.note : '',
+                            aliases: ex ? ex.aliases : []
+                        };
+                    });
                 }
 
                 if (Number(payload.ngay_da_chay) >= 1 && !isManualDayOverride) appState.daysPassed = Number(payload.ngay_da_chay);
@@ -3229,18 +3419,23 @@ Cấu trúc:
                     appState.totalStoreEmpCount = payload.team_ranking.length;
                 }
                 if (Array.isArray(payload.history_cloud)) mergeCloudHistoryIntoLocal(payload.history_cloud);
-                if (hasValidCategories) {
-                    const oldMap = new Map(appState.items.map(it => [normalizeText(it.name), it]));
-                    appState.items = payload.categories.map((c, idx) => {
-                        const ex = oldMap.get(normalizeText(c.name));
-                        return { stt: idx + 1, name: c.name, short: ex ? ex.short : c.name.replace(/^T\d+\s*-\s*/i, ''), unit: c.unit || 'Tr.đ', target: Number(c.target) || 0, storeLk: c.store_lk, prev: ex ? ex.curr : 0, curr: Number(c.curr) || 0, note: ex ? ex.note : '', aliases: ex ? ex.aliases : [] };
-                    });
-                }
+
                 const now = new Date();
                 appState.lastSyncLabel = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
                 const sb = document.getElementById('badgeLastSync'); if (sb) { sb.textContent = 'Đổ số: ' + appState.lastSyncLabel; sb.classList.remove('hidden'); }
-                saveState(); recordSnapshotToHistory(false, ['Đồng bộ Drive']); renderTable();
-                if (!silent) showToast('Đồng bộ xong (' + (payload.sheet_name || 'Drive') + ' • ' + (teamRanking.length || 1) + ' NV)!');
+                saveState();
+
+                // CHỈ LƯU LỊCH SỬ MỚI KHI SỐ THỰC SỰ THAY ĐỔI
+                if (hasAnyNumberChanged) {
+                    recordSnapshotToHistory(false, changedList.length > 0 ? changedList.slice(0, 6) : ['Cập nhật số mới từ Drive']);
+                }
+
+                renderTable();
+                if (!silent) {
+                    showToast(hasAnyNumberChanged
+                        ? 'Đã cập nhật số mới (' + (payload.sheet_name || 'Drive') + ')!'
+                        : 'Số liệu chưa thay đổi (không tạo thêm lịch sử trùng).');
+                }
             } catch (e) { if (!silent) showToast('Lỗi kết nối Apps Script!'); }
             finally { isSyncingDrive = false; [document.getElementById('syncDriveHeaderIcon'), document.getElementById('syncDriveMobileIcon')].forEach(ic => ic && ic.classList.remove('animate-spin')); }
         }
@@ -3274,19 +3469,48 @@ Cấu trúc:
 
         function openHistoryModal() { renderHistoryModal(); document.getElementById('historyModal').classList.remove('hidden'); }
         function closeHistoryModal() { document.getElementById('historyModal').classList.add('hidden'); }
-        function saveManualSnapshot() { recordSnapshotToHistory(true, ['Lưu thủ công']); renderHistoryModal(); showToast('Đã lưu mốc!'); }
+        function saveManualSnapshot() { recordSnapshotToHistory(true, ['Lưu thủ công']); renderHistoryModal(); showToast('Đã lưu mốc thủ công!'); }
         function renderHistoryModal() {
             const list = loadHistory();
             document.getElementById('historyModalTotal').textContent = list.length;
-            document.getElementById('historyListContainer').innerHTML = list.map(h => '<div onclick="selectedHistoryId=\'' + h.id + '\';renderHistoryModal()" class="p-2.5 border rounded-xl cursor-pointer text-xs"><strong>' + escapeHtml(h.dateLabel) + '</strong> • DT: ' + formatNum(h.currTotalRevenue) + ' tr</div>').join('');
+            const listEl = document.getElementById('historyListContainer');
+            const detailEl = document.getElementById('historyDetailContainer');
+            if (!list.length) {
+                listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">Chưa có mốc lịch sử nào.</div>';
+                detailEl.innerHTML = '';
+                return;
+            }
+            if (!selectedHistoryId || !list.some(x => x.id === selectedHistoryId)) selectedHistoryId = list[0].id;
+
+            listEl.innerHTML = list.map(h => {
+                const isSel = h.id === selectedHistoryId;
+                return '<div onclick="selectedHistoryId=\'' + escapeHtml(h.id) + '\';renderHistoryModal()" class="p-2.5 border rounded-xl cursor-pointer text-xs flex items-center justify-between gap-2 ' + (isSel ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-400' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50') + '">' +
+                    '<div class="min-w-0"><div class="font-bold truncate">' + escapeHtml(h.dateLabel) + '</div><div class="text-[11px] text-slate-500">DT QĐ: <strong>' + formatNum(h.currTotalRevenue) + ' tr</strong></div></div>' +
+                    '<button type="button" onclick="event.stopPropagation();deleteHistorySnapshot(\'' + escapeHtml(h.id) + '\')" title="Xóa mốc này" class="shrink-0 px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold text-[11px]">Xóa</button>' +
+                '</div>';
+            }).join('');
+
             const act = list.find(x => x.id === selectedHistoryId) || list[0];
-            if (act) document.getElementById('historyDetailContainer').innerHTML = '<button onclick="restoreHistorySnapshot(\'' + act.id + '\')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">Khôi phục mốc ' + escapeHtml(act.dateLabel) + '</button>';
+            if (act) {
+                const entries = Object.entries(act.data || {});
+                detailEl.innerHTML =
+                    '<div class="p-2.5 bg-slate-50 dark:bg-slate-950 border rounded-xl space-y-2">' +
+                        '<div class="text-xs font-bold">' + escapeHtml(act.dateLabel) + '</div>' +
+                        '<div class="flex gap-1.5">' +
+                            '<button type="button" onclick="restoreHistorySnapshot(\'' + escapeHtml(act.id) + '\')" class="flex-1 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">Khôi phục mốc này</button>' +
+                            '<button type="button" onclick="deleteHistorySnapshot(\'' + escapeHtml(act.id) + '\')" class="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-bold">Xóa mốc</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="border rounded-xl divide-y text-[11px] max-h-48 overflow-y-auto">' +
+                        entries.map(([k, v]) => '<div class="px-2.5 py-1 flex justify-between"><span class="truncate pr-2">' + escapeHtml(k) + '</span><strong>' + formatNum(v) + '</strong></div>').join('') +
+                    '</div>';
+            }
         }
         function restoreHistorySnapshot(id) {
             const h = loadHistory().find(x => x.id === id); if (!h) return;
             appState.currTotalRevenue = h.currTotalRevenue;
             appState.items.forEach(it => { if (typeof h.data[it.name] === 'number') it.curr = h.data[it.name]; });
-            saveState(); renderTable(); closeHistoryModal(); showToast('Đã khôi phục!');
+            saveState(); renderTable(); closeHistoryModal(); showToast('Đã khôi phục số liệu!');
         }
 
         function openSettingsModal() { document.getElementById('appsScriptUrlInput').value = appsScriptUrl; document.getElementById('settingsModal').classList.remove('hidden'); }

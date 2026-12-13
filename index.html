@@ -107,7 +107,7 @@
         const { useState, useEffect, useMemo, useRef, useCallback } = React;
         const h = React.createElement;
 
-        const APP_VERSION = "v9.4 Smart Sync";
+        const APP_VERSION = "v9.5 Drive Sync";
         const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzab-OMZStAsoXJxFKcwmEreCd6hvXdvT5nKprZWWTf_60WhGFFCNsPllNR-Xj5H0nO/exec";
         const DEFAULT_GITHUB_PAGES_URL = "https://thuandoanphamquang-prog.github.io/-MX-Smart/";
         const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6IQ333rHCI004IsrYaaTw9kYVt7nQ7C7dsJ3FYpFQnbMw";
@@ -2538,7 +2538,7 @@ Cấu trúc:
         ReactDOM.createRoot(document.getElementById('root')).render(h(MainApp));
     </script>
 
-    <!-- MÃ NGUỒN NGUYÊN BẢN 100% CỦA DASHBOARD ĐỔ SỐ CÁ NHÂN (CHỐNG TRÙNG LỊCH SỬ & XÓA MỐC CŨ) -->
+    <!-- MÃ NGUỒN NGUYÊN BẢN 100% CỦA DASHBOARD ĐỔ SỐ CÁ NHÂN (v9.5 DRIVE SYNC FIX) -->
     <script type="text/plain" id="doso-source-template">
 <!DOCTYPE html>
 <html lang="vi">
@@ -2585,7 +2585,7 @@ Cấu trúc:
                 <span id="badgeLastSync" class="bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[10px] font-medium px-2 py-0.5 rounded-full hidden">Đổ số: --</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="syncFromGoogleDrive()" class="hidden sm:inline-flex items-center gap-1 bg-amber-400 text-slate-950 font-extrabold text-xs px-3 py-1.5 rounded-xl">
+                <button type="button" onclick="syncFromGoogleDrive(false)" class="hidden sm:inline-flex items-center gap-1 bg-amber-400 text-slate-950 font-extrabold text-xs px-3 py-1.5 rounded-xl">
                     <svg id="syncDriveHeaderIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                     <span>Đồng Bộ</span>
                 </button>
@@ -2599,7 +2599,7 @@ Cấu trúc:
         </div>
         <div class="sm:hidden bg-slate-900/90 px-2 py-1.5 border-t border-white/10">
             <div class="grid grid-cols-5 gap-1">
-                <button type="button" onclick="syncFromGoogleDrive()" class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[10px]">
+                <button type="button" onclick="syncFromGoogleDrive(false)" class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[10px]">
                     <svg id="syncDriveMobileIcon" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                     <span>Đồng Bộ</span>
                 </button>
@@ -2613,7 +2613,7 @@ Cấu trúc:
 
     <div id="toast" class="fixed top-24 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 hidden">
         <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2.5 text-xs font-medium">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
             <span id="toastMsg">Đã cập nhật!</span>
         </div>
     </div>
@@ -2847,7 +2847,6 @@ Cấu trúc:
     <div id="pasteModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4"><div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-4 space-y-3"><div class="flex justify-between font-bold"><span>Cập Nhật Số Mới Bằng JSON</span><button onclick="closePasteModal()">✕</button></div><button onclick="copyGeminiPrompt()" class="px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-bold">Copy Lệnh Gemini</button><textarea id="geminiPromptBox" rows="3" readonly class="w-full p-2 text-xs font-mono border rounded-lg">Cập nhật dữ liệu LŨY KẾ mới nhất từ file SK THI ĐUA LUỸ KẾ trên Drive cho Đoàn Phạm Quang Thuận (168806) và xuất duy nhất 1 khối JSON chuẩn gồm đủ tất cả ngành hàng, tỷ lệ TRẢ CHẬM cuối sheet và Tổng kết ngành hàng đạt >= 100%.</textarea><textarea id="pasteArea" rows="5" placeholder="Dán JSON vào đây..." class="w-full p-2.5 font-mono text-xs border rounded-xl"></textarea><div class="flex justify-end gap-2"><button onclick="closePasteModal()" class="px-4 py-2 text-xs">Hủy</button><button onclick="processPastedData()" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">Lưu JSON</button></div></div></div>
     <div id="exportModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4"><div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-4 space-y-3"><div class="flex justify-between font-bold"><span>Form Target Ca</span><button onclick="closeExportModal()">✕</button></div><textarea id="exportTextArea" rows="12" readonly class="w-full p-3 text-xs font-mono border rounded-xl"></textarea><div class="flex justify-end gap-2"><button onclick="closeExportModal()" class="px-4 py-2 text-xs">Đóng</button><button onclick="copyExportForm()" class="px-4 py-2 bg-navy-800 text-white rounded-xl text-xs font-bold">Copy Form</button></div></div></div>
     
-    <!-- MODAL LỊCH SỬ NÂNG CẤP: CÓ NÚT XÓA TỪNG MỐC & DỌN MỐC TRÙNG -->
     <div id="historyModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full p-4 space-y-3 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center font-bold">
@@ -2877,7 +2876,7 @@ Cấu trúc:
             </div>
             <div class="pt-2 border-t space-y-1.5">
                 <div class="font-bold text-slate-500">Thông tin đọc từ Google Drive gần nhất:</div>
-                <textarea id="driveDiagBox" rows="5" readonly placeholder="Bấm Đồng Bộ để xem thông tin file/sheet và danh sách NV đọc được từ Drive..." class="w-full p-2 font-mono text-[10px] bg-slate-50 dark:bg-slate-950 border rounded-xl"></textarea>
+                <textarea id="driveDiagBox" rows="6" readonly placeholder="Bấm Đồng Bộ để xem thông tin file/sheet và danh sách NV đọc được từ Drive..." class="w-full p-2 font-mono text-[10px] bg-slate-50 dark:bg-slate-950 border rounded-xl"></textarea>
             </div>
         </div>
     </div>
@@ -3052,7 +3051,6 @@ Cấu trúc:
             return { rank: idx >= 0 ? idx + 1 : 1, total: members.length, nextPeer, needToNext: nextPeer ? Math.max(0, Number((nextPeer.catVal - it.curr + step).toFixed(it.unit === 'SL' ? 0 : 2))) : 0, topPeer: members[0] || null, members };
         }
 
-        // --- QUẢN LÝ LỊCH SỬ THÔNG MINH (CHỐNG TRÙNG LẶP & XÓA MỐC CŨ) ---
         function loadHistory() {
             try {
                 const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
@@ -3102,11 +3100,9 @@ Cấu trúc:
             const existingList = loadHistory();
 
             if (!isManual) {
-                // 1. Nếu giống hệt mốc mới nhất thì bỏ qua không lưu thêm
                 if (existingList.length > 0 && isSameDataSnapshot(existingList[0], entry)) {
                     return null;
                 }
-                // 2. Gom gọn: mỗi ngày chỉ giữ 1 mốc tự động mới nhất (xóa các mốc auto trùng ngày cũ)
                 const oldSameDayIds = existingList
                     .filter(x => !String(x.id).startsWith('manual_') && x.daysPassed === appState.daysPassed && x.monthPrefix === appState.monthPrefix)
                     .map(x => x.id);
@@ -3114,7 +3110,6 @@ Cấu trúc:
                 const filteredList = existingList.filter(x => !oldSameDayIds.includes(x.id));
                 saveHistory([entry, ...filteredList]);
 
-                // Xóa mốc trùng ngày trên Cloud nếu có
                 if (appsScriptUrl && oldSameDayIds.length > 0) {
                     oldSameDayIds.forEach(oldId => {
                         const sep = appsScriptUrl.includes('?') ? '&' : '?';
@@ -3356,24 +3351,26 @@ Cấu trúc:
                 const diagBox = document.getElementById('driveDiagBox');
                 if (diagBox && payload) {
                     const teamPreview = Array.isArray(payload.team_ranking) ? payload.team_ranking.map(t => `${t.name}(${t.id}): ${t.revenue}tr | TC:${t.installmentRate}%`).join('\n') : 'Không có';
-                    diagBox.value = `File: ${payload.file_name || '?'}\nSheet: ${payload.sheet_name || '?'}\nTarget: ${payload.tong_target} | DT LK: ${payload.doanh_thu_lk} | Trả chậm: ${payload.ty_le_tra_cham}%\nNgành khớp: ${payload.categories ? payload.categories.length : 0}\n--- Danh sách NV ---\n${teamPreview}`;
+                    diagBox.value = `Trạng thái: ${payload.ok === false ? 'LỖI (' + (payload.message || '') + ')' : 'OK'}\nFile: ${payload.file_name || '?'}\nSheet: ${payload.sheet_name || '?'}\nTarget: ${payload.tong_target} | DT LK: ${payload.doanh_thu_lk} | Trả chậm: ${payload.ty_le_tra_cham}%\nNgành khớp: ${payload.categories ? payload.categories.length : 0}\n--- Danh sách NV ---\n${teamPreview}`;
                 }
 
                 if (!payload || payload.ok === false) {
-                    if (!silent) showToast((payload && payload.message) ? payload.message : 'Chưa đọc được số liệu từ Drive!');
+                    if (!silent) {
+                        showToast((payload && payload.message) ? payload.message : 'Chưa đọc được số liệu từ Drive!');
+                        openSettingsModal();
+                    }
                     return;
                 }
 
-                const hasValidCategories = Array.isArray(payload.categories) && payload.categories.length >= 5;
+                const hasValidCategories = Array.isArray(payload.categories) && payload.categories.length >= 1;
                 const hasValidTeam = Array.isArray(payload.team_ranking) && payload.team_ranking.length > 1;
                 const incomingRev = typeof payload.doanh_thu_lk === 'number' ? payload.doanh_thu_lk : 0;
 
                 if (!hasValidCategories && incomingRev === 0 && appState.currTotalRevenue > 0) {
-                    if (!silent) showToast('File "' + (payload.file_name || 'Drive') + '" chưa có số mới — giữ nguyên số hiện tại!');
+                    if (!silent) showToast('File "' + (payload.file_name || 'Drive') + '" chưa có số mới!');
                     return;
                 }
 
-                // Kiểm tra xem dữ liệu mới có thực sự khác dữ liệu hiện tại trên máy không
                 let hasAnyNumberChanged = false;
                 if (Math.abs(incomingRev - (appState.currTotalRevenue || 0)) > 0.005) hasAnyNumberChanged = true;
                 if (typeof payload.ty_le_tra_cham === 'number' && payload.ty_le_tra_cham > 0 && Math.abs(payload.ty_le_tra_cham - (appState.myInstallmentRate || 0)) > 0.005) hasAnyNumberChanged = true;
@@ -3425,7 +3422,6 @@ Cấu trúc:
                 const sb = document.getElementById('badgeLastSync'); if (sb) { sb.textContent = 'Đổ số: ' + appState.lastSyncLabel; sb.classList.remove('hidden'); }
                 saveState();
 
-                // CHỈ LƯU LỊCH SỬ MỚI KHI SỐ THỰC SỰ THAY ĐỔI
                 if (hasAnyNumberChanged) {
                     recordSnapshotToHistory(false, changedList.length > 0 ? changedList.slice(0, 6) : ['Cập nhật số mới từ Drive']);
                 }
@@ -3598,7 +3594,7 @@ Cấu trúc:
             try { const b = await (await fetch(lastSnapshotPngDataUrl)).blob(); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); showToast('📸 Đã copy ảnh bảng số!'); } catch (e) { downloadLeadSnapshotPng(); }
         }
         function copyTextToClipboard(t, m) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); showToast(m); } catch (e) {} document.body.removeChild(a); }
-        function showToast(m) { const t = document.getElementById('toast'); document.getElementById('toastMsg').textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2500); }
+        function showToast(m) { const t = document.getElementById('toast'); document.getElementById('toastMsg').textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3500); }
 
         loadPrefs(); updateHistoryBadges(loadHistory().length); renderTable();
         if (autoSyncOnLoad && appsScriptUrl) setTimeout(() => syncFromGoogleDrive(true), 300);

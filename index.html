@@ -107,10 +107,12 @@
         const { useState, useEffect, useMemo, useRef, useCallback } = React;
         const h = React.createElement;
 
-        const APP_VERSION = "v10.0 AI Cam Kết";
+        const APP_VERSION = "v10.4 Pro";
         const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzab-OMZStAsoXJxFKcwmEreCd6hvXdvT5nKprZWWTf_60WhGFFCNsPllNR-Xj5H0nO/exec";
         const DEFAULT_GITHUB_PAGES_URL = "https://thuandoanphamquang-prog.github.io/-MX-Smart/";
-        const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6IQ333rHCI004IsrYaaTw9kYVt7nQ7C7dsJ3FYpFQnbMw";
+        const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6L_CSK3gp4I8XhnR0oOpYcDoVdXTKuNlnbIjB6DZT1z8A";
+
+        const QUICK_PRICE_PRESETS = [3000000, 5000000, 7000000, 10000000, 12000000, 15000000, 20000000, 25000000, 30000000, 40000000, 50000000];
 
         const DEFAULT_WARRANTY_POLICIES = {
             newStd: `🔹 Chính sách bảo hành sản phẩm Mới 100%:\n• Trong 30 ngày đầu tiên: Hỗ trợ 1 đổi 1 (cùng mẫu, cùng màu) nếu có lỗi kỹ thuật từ Nhà sản xuất (NSX).\n• Từ ngày thứ 31 đến hết thời hạn bảo hành: Hỗ trợ gửi hãng bảo hành miễn phí với các lỗi từ NSX.\n• Trường hợp đổi/trả theo nhu cầu (không lỗi): Thu phí 20% trong 30 ngày đầu, cộng thêm 10% phí cho mỗi tháng tiếp theo.`,
@@ -138,6 +140,11 @@
         const formatCurrency = (num) => (!num && num !== 0) ? '' : num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
         const parseCurrency = (str) => !str ? 0 : (parseInt(str.toString().replace(/\./g, '')) || 0);
         const removeAccents = (str) => !str ? '' : str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+        const isValidGeminiKeyFormat = (k) => {
+            const clean = String(k || '').trim();
+            return clean.length >= 25 && (clean.startsWith('AIza') || clean.startsWith('AQ.'));
+        };
 
         const formatDateVN = (dateStr) => {
             if (!dateStr || typeof dateStr !== 'string') return '';
@@ -213,6 +220,33 @@
                 };
                 reader.onerror = reject; reader.readAsDataURL(file);
             });
+        };
+
+        const callGeminiDirectApi = async (cleanKey, partsArray) => {
+            const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-flash-latest'];
+            let lastErrMsg = "Không thể kết nối Gemini API";
+            for (const modelName of modelsToTry) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: partsArray }],
+                        generationConfig: { temperature: 0.1 }
+                    })
+                });
+                const json = await response.json().catch(() => ({}));
+                if (response.ok) {
+                    const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    return { ok: true, text, model: modelName };
+                } else {
+                    lastErrMsg = json?.error?.message || `Lỗi HTTP ${response.status}`;
+                    if (lastErrMsg.toLowerCase().includes('api key not valid') || lastErrMsg.toLowerCase().includes('api_key_invalid')) {
+                        return { ok: false, error: lastErrMsg };
+                    }
+                }
+            }
+            return { ok: false, error: lastErrMsg };
         };
 
         const quyDoiData = [
@@ -590,7 +624,7 @@
 
             const showToast = (msg) => {
                 setToast({ show: true, msg });
-                setTimeout(() => setToast({ show: false, msg: "" }), 2600);
+                setTimeout(() => setToast({ show: false, msg: "" }), 3400);
             };
 
             useEffect(() => {
@@ -603,7 +637,12 @@
 
             const [gasUrl, setGasUrl] = useState(() => localStorage.getItem('dmx_gas_webapp_url') || DEFAULT_GAS_WEBAPP_URL);
             const [githubUrl, setGithubUrl] = useState(() => localStorage.getItem('dmx_github_pages_url') || DEFAULT_GITHUB_PAGES_URL);
-            const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('dmx_gemini_api_key') || DEFAULT_GEMINI_API_KEY);
+            const [geminiApiKey, setGeminiApiKey] = useState(() => {
+                const saved = (localStorage.getItem('dmx_gemini_api_key') || '').trim();
+                if (isValidGeminiKeyFormat(saved)) return saved;
+                localStorage.setItem('dmx_gemini_api_key', DEFAULT_GEMINI_API_KEY);
+                return DEFAULT_GEMINI_API_KEY;
+            });
             const [autoSync, setAutoSync] = useState(() => localStorage.getItem('dmx_auto_sync') !== 'false');
             const [syncStatus, setSyncStatus] = useState('idle');
             const [lastSyncTime, setLastSyncTime] = useState(() => localStorage.getItem('dmx_last_sync_time') || 'Sẵn sàng');
@@ -612,6 +651,7 @@
             const [tempGasUrl, setTempGasUrl] = useState(gasUrl);
             const [tempGithubUrl, setTempGithubUrl] = useState(githubUrl);
             const [tempGeminiKey, setTempGeminiKey] = useState(geminiApiKey);
+            const [aiKeyTestResult, setAiKeyTestResult] = useState('');
             const syncTimeoutRef = useRef(null);
 
             const [isAiScanning, setIsAiScanning] = useState(false);
@@ -825,10 +865,12 @@
             };
 
             const extractJsonFromImages = async (files, mode = 'crm') => {
-                const cleanKey = (geminiApiKey || '').trim();
-                if (!cleanKey) {
-                    showToast("Vui lòng nhập Gemini API Key trong Sync -> AI Key!");
-                    setCloudTab('ai'); setShowCloudModal(true);
+                const cleanKey = (geminiApiKey || DEFAULT_GEMINI_API_KEY).trim().replace(/\s+/g, '');
+                if (!isValidGeminiKeyFormat(cleanKey)) {
+                    showToast("Vui lòng dán Gemini API Key (AQ.Ab8... hoặc AIzaSy...) trong mục Sync -> AI Key!");
+                    setTempGeminiKey(cleanKey);
+                    setCloudTab('ai');
+                    setShowCloudModal(true);
                     return null;
                 }
 
@@ -867,7 +909,7 @@ Cấu trúc:
     ]
   }
 ]`
-                        : `Đọc hình ảnh Phiếu Mua Hàng (PMH) / Voucher giảm giá Điện Máy Xanh và trích xuất thành JSON object nhóm theo ngành hàng (ICT, Điện Tử, Tủ Lạnh, Máy Giặt, Lọc Nước, Gia Dụng, Đặc Biệt).
+                        : `Đọc hình ảnh Phiếu Mua Hàng (PMH) / Voucher giảm giá Điện Máy Xanh và trích xuất thành JSON object nhóm theo ngành hàng (ICT, Điện Tử, Tủ Lạnh, Máy Giặt, Lọc Nước, Gia Dụng, Máy Lạnh, Đặc Biệt).
 ${pmhAiFilterRule && pmhAiFilterRule.trim() ? `\nĐIỀU KIỆN LỌC BẮT BUỘC (TUYỆT ĐỐI KHÔNG TRÍCH XUẤT CÁC PHIẾU VI PHẠM ĐIỀU KIỆN NÀY):\n- ${pmhAiFilterRule.trim()}\n` : ''}
 Chỉ trả về duy nhất chuỗi JSON bắt đầu bằng { và kết thúc bằng }, không giải thích thêm. Nếu tất cả phiếu đều bị loại bởi điều kiện lọc thì trả về {}.
 Cấu trúc:
@@ -882,44 +924,29 @@ Cấu trúc:
   ]
 }`;
 
-                    setAiScanStatusText("Đang gửi ảnh qua Google Sheet Proxy...");
-                    let rawText = '';
-
-                    if (gasUrl) {
-                        const proxyRes = await fetch(gasUrl, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                            body: JSON.stringify({ action: 'ai_scan', apiKey: cleanKey, promptText, imageParts })
-                        });
-                        const proxyJson = await proxyRes.json();
-                        if (proxyJson.status === 'success') rawText = proxyJson.rawText || '';
-                        else throw new Error(proxyJson.message || "Lỗi Proxy Apps Script");
-                    } else {
-                        const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
-                        let resData = null, lastErrMsg = "Không thể kết nối Gemini API";
-                        for (const modelName of modelsToTry) {
-                            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`;
-                            const response = await fetch(url, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ contents: [{ parts: [{ text: promptText }, ...imageParts] }], generationConfig: { temperature: 0.1 } })
-                            });
-                            const json = await response.json();
-                            if (response.ok) { resData = json; break; }
-                            else lastErrMsg = json?.error?.message || `Lỗi HTTP ${response.status}`;
-                        }
-                        if (!resData) throw new Error(lastErrMsg);
-                        rawText = resData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    setAiScanStatusText("Đang gọi Google Gemini AI trực tiếp...");
+                    const directRes = await callGeminiDirectApi(cleanKey, [{ text: promptText }, ...imageParts]);
+                    if (!directRes.ok) {
+                        throw new Error(directRes.error || "Không thể kết nối Gemini API");
                     }
 
+                    const rawText = directRes.text || '';
                     const jsonMatch = rawText.match(/(\[[\s\S]*\]|\{[\s\S]*\})/);
                     const cleanedJson = jsonMatch ? jsonMatch[0].trim() : rawText.trim().replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '');
                     JSON.parse(cleanedJson);
                     triggerHaptic();
-                    showToast("AI đã trích xuất thông tin hóa đơn!");
+                    showToast(`AI (${directRes.model}) đã đọc ảnh thành công!`);
                     return cleanedJson;
                 } catch (err) {
-                    showToast("Lỗi AI: " + err.message);
+                    const msg = String(err.message || err);
+                    if (msg.toLowerCase().includes('api key not valid') || msg.toLowerCase().includes('api_key_invalid')) {
+                        setAiKeyTestResult("❌ Google báo Key không hợp lệ: " + msg);
+                        showToast("Mã API Key không hợp lệ! Vui lòng kiểm tra lại Key.");
+                        setCloudTab('ai');
+                        setShowCloudModal(true);
+                    } else {
+                        showToast("Lỗi AI: " + msg);
+                    }
                     return null;
                 } finally {
                     setIsAiScanning(false);
@@ -937,34 +964,35 @@ Cấu trúc:
             }, [jsonInputText]);
 
             const handleTestGeminiKey = async () => {
-                const k = (tempGeminiKey || '').trim();
+                const k = (tempGeminiKey || '').trim().replace(/\s+/g, '');
                 if (!k) return showToast("Vui lòng dán mã API Key vào ô trước!");
+                if (!isValidGeminiKeyFormat(k)) {
+                    setAiKeyTestResult("❌ Mã Key phải bắt đầu bằng 'AQ.Ab8...' hoặc 'AIzaSy...' (bạn đang dán nhầm link hoặc thiếu ký tự).");
+                    return showToast("Mã API Key chưa đúng định dạng!");
+                }
                 setIsAiScanning(true);
-                setAiScanStatusText("Đang kiểm tra kết nối AI...");
+                setAiScanStatusText("Đang kiểm tra trực tiếp với Google AI...");
+                setAiKeyTestResult("");
                 try {
-                    if (gasUrl) {
-                        const proxyRes = await fetch(gasUrl, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                            body: JSON.stringify({ action: 'ai_scan', apiKey: k, promptText: 'Trả lời ngắn gọn: OK', imageParts: [] })
-                        });
-                        const data = await proxyRes.json();
-                        if (data.status === 'success') {
-                            setGeminiApiKey(k); localStorage.setItem('dmx_gemini_api_key', k);
-                            triggerAutoPush({ geminiApiKey: k });
-                            showToast("Kết nối qua Google Sheet thành công!");
-                        } else showToast("Lỗi AI: " + (data.message || "Không hợp lệ"));
+                    const res = await callGeminiDirectApi(k, [{ text: "Trả lời đúng 1 chữ: OK" }]);
+                    if (res.ok) {
+                        setGeminiApiKey(k);
+                        setTempGeminiKey(k);
+                        localStorage.setItem('dmx_gemini_api_key', k);
+                        triggerAutoPush({ geminiApiKey: k });
+                        setAiKeyTestResult(`✅ Kết nối thành công với model ${res.model}! Bạn có thể quét ảnh hóa đơn & PMH ngay.`);
+                        showToast("Kết nối AI thành công & đã lưu Key!");
                     } else {
-                        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(k)}`;
-                        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: "OK" }] }] }) });
-                        if (res.ok) {
-                            setGeminiApiKey(k); localStorage.setItem('dmx_gemini_api_key', k);
-                            triggerAutoPush({ geminiApiKey: k });
-                            showToast("API Key hoạt động tốt!");
-                        } else showToast("API Key không hợp lệ!");
+                        setAiKeyTestResult(`❌ Google từ chối Key: ${res.error}`);
+                        showToast("Lỗi Key: " + res.error);
                     }
-                } catch (e) { showToast("Lỗi mạng khi kiểm tra Key!"); }
-                finally { setIsAiScanning(false); setAiScanStatusText(''); }
+                } catch (e) {
+                    setAiKeyTestResult("❌ Lỗi mạng khi gọi Google AI: " + String(e.message || e));
+                    showToast("Lỗi mạng khi kiểm tra Key!");
+                } finally {
+                    setIsAiScanning(false);
+                    setAiScanStatusText('');
+                }
             };
 
             const pushDataToCloud = async (overridePayload = {}, manual = false) => {
@@ -1017,7 +1045,12 @@ Cấu trúc:
                         if (Array.isArray(data.qrList)) { setQrList(data.qrList); localStorage.setItem('dmx_app_qr_list_v6', JSON.stringify(data.qrList)); }
                         if (data.qrImages && typeof data.qrImages === 'object') { setQrImages(data.qrImages); await localforage.setItem('dmx_app_qr_images_idb_v1', data.qrImages); }
                         if (data.warrantyPolicies && typeof data.warrantyPolicies === 'object') { setWarrantyPolicies(data.warrantyPolicies); localStorage.setItem('dmx_warranty_policies_v1', JSON.stringify(data.warrantyPolicies)); }
-                        if (data.geminiApiKey) { setGeminiApiKey(data.geminiApiKey); localStorage.setItem('dmx_gemini_api_key', data.geminiApiKey); }
+                        if (data.geminiApiKey && isValidGeminiKeyFormat(data.geminiApiKey)) {
+                            setGeminiApiKey(data.geminiApiKey);
+                            localStorage.setItem('dmx_gemini_api_key', data.geminiApiKey);
+                        } else {
+                            pushDataToCloud({ geminiApiKey: DEFAULT_GEMINI_API_KEY }, false);
+                        }
 
                         const timeNow = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + new Date().toLocaleDateString('vi-VN');
                         setSyncStatus('synced'); setLastSyncTime(timeNow); localStorage.setItem('dmx_last_sync_time', timeNow);
@@ -1331,28 +1364,37 @@ Cấu trúc:
                     Array.isArray(items) ? items.map((it, idx) => ({ ...it, group, idx })) : []
                 ).filter(p => (p.qty === undefined || p.qty > 0));
 
-                const catMap = {
-                    'Máy lạnh': ['điện tử', 'tủ lạnh', 'máy giặt', 'gia dụng'],
-                    'Tivi': ['điện tử'],
-                    'Tủ lạnh': ['tủ lạnh'],
-                    'Máy giặt / Sấy': ['máy giặt'],
-                    'Máy lọc nước': ['lọc nước', 'gia dụng'],
-                    'Điện thoại / Laptop': ['ict'],
-                    'Gia dụng': ['gia dụng']
+                const catKeywordsMap = {
+                    'Máy lạnh': ['may lanh', 'dieu hoa', 'dien may', 'ce'],
+                    'Tivi': ['tivi', 'tv', 'dien tu', 'dien may', 'ce'],
+                    'Tủ lạnh': ['tu lanh', 'tu dong', 'tu mat', 'dien may', 'ce'],
+                    'Máy giặt / Sấy': ['may giat', 'may say', 'rua chen', 'dien may', 'ce'],
+                    'Máy lọc nước': ['loc nuoc', 'gia dung'],
+                    'Điện thoại / Laptop': ['ict', 'dien thoai', 'smartphone', 'laptop', 'tablet', 'ipad', 'macbook', 'iphone'],
+                    'Gia dụng': ['gia dung', 'noi com', 'quat', 'bep', 'hut bui', 'loc khong khi']
                 };
-                const targetGroups = catMap[advisorCat] || [];
+                const targetKeywords = catKeywordsMap[advisorCat] || [];
+                const universalKeywords = ['dac biet', 'toan san', 'tat ca', 'moi nganh', 'chung', 'khac'];
                 const priceInMillion = numPrice / 1000000;
 
                 const matchingPmhs = allPmhs.filter(p => {
                     const gLow = removeAccents(p.group || '');
                     const cLow = removeAccents(p.condition || '');
-                    const groupMatch = targetGroups.some(tg => gLow.includes(tg)) || gLow.includes('đặc biệt') || gLow.includes('dac biet');
-                    if (!groupMatch) return false;
+                    const combined = gLow + ' ' + cLow;
+
+                    const isUniversal = universalKeywords.some(uk => gLow.includes(uk));
+                    const isCatMatch = targetKeywords.some(kw => combined.includes(kw));
+                    if (!isUniversal && !isCatMatch) return false;
+
                     if (cLow.includes('duoi 5 trieu') && priceInMillion >= 5) return false;
-                    if (cLow.includes('duoi 10 trieu') && priceInMillion >= 10) return false;
-                    if (cLow.includes('tren 10 trieu') && priceInMillion < 10) return false;
+                    if (cLow.includes('duoi 10 trieu') && priceInMillion > 10) return false;
+                    if (cLow.includes('tren 10 trieu') && priceInMillion <= 10) return false;
                     if (cLow.includes('tu 10') && priceInMillion < 10) return false;
+                    if (cLow.includes('tu 15') && priceInMillion < 15) return false;
                     if (cLow.includes('tu 20') && priceInMillion < 20) return false;
+                    if (cLow.includes('tu 1 trieu') && priceInMillion < 1) return false;
+                    if (cLow.includes('tu 3 trieu') && priceInMillion < 3) return false;
+                    if (cLow.includes('tu 5 trieu') && priceInMillion < 5) return false;
                     return true;
                 });
 
@@ -1509,7 +1551,7 @@ Cấu trúc:
                             h('i', { className: `fa-solid ${darkMode ? 'fa-sun text-amber-400' : 'fa-moon text-slate-600'} text-xs` })
                         ),
                         h('button', {
-                            onClick: () => { triggerHaptic(); setTempGasUrl(gasUrl); setTempGithubUrl(githubUrl); setTempGeminiKey(geminiApiKey); setShowCloudModal(true); },
+                            onClick: () => { triggerHaptic(); setTempGasUrl(gasUrl); setTempGithubUrl(githubUrl); setTempGeminiKey(geminiApiKey); setAiKeyTestResult(''); setShowCloudModal(true); },
                             className: `btn-native w-8 h-8 rounded-xl flex items-center justify-center border ${syncStatus === 'syncing' ? 'bg-blue-50 text-blue-600 border-blue-200' : syncStatus === 'error' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`
                         },
                             syncStatus === 'syncing' ? h('i', { className: 'fa-solid fa-rotate fa-spin text-xs' }) : h('i', { className: 'fa-solid fa-cloud-check text-xs' })
@@ -1920,13 +1962,26 @@ Cấu trúc:
                                             h('button', { key: cat, onClick: () => setBhCat(cat), className: `btn-native px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${bhCat === cat ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-600 border-slate-200'}` }, cat)
                                         )
                                     ),
-                                    (bhCat !== 'IP18 Pro / Pro Max' && bhCat !== 'IP Duo') && h('input', { type: 'text', inputMode: 'numeric', value: bhPrice ? formatCurrency(bhPrice) : '', onChange: e => setBhPrice(e.target.value.replace(/\D/g, '')), placeholder: 'Nhập giá sản phẩm (VNĐ)...', className: 'w-full p-3 bg-slate-50 border rounded-2xl font-black text-lg' }),
+                                    (bhCat !== 'IP18 Pro / Pro Max' && bhCat !== 'IP Duo') && h(React.Fragment, null,
+                                        h('input', { type: 'text', inputMode: 'numeric', value: bhPrice ? formatCurrency(bhPrice) : '', onChange: e => setBhPrice(e.target.value.replace(/\D/g, '')), placeholder: 'Nhập hoặc chọn nhanh mốc giá chẵn...', className: 'w-full p-3 bg-slate-50 border rounded-2xl font-black text-lg' }),
+                                        h('div', { className: 'flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5' },
+                                            QUICK_PRICE_PRESETS.map(val => {
+                                                const isAct = parseCurrency(bhPrice) === val;
+                                                return h('button', {
+                                                    key: val,
+                                                    type: 'button',
+                                                    onClick: () => { triggerHaptic(); setBhPrice(String(val)); },
+                                                    className: `btn-native shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border ${isAct ? 'bg-amber-500 text-white border-amber-500 shadow-2xs' : 'bg-amber-50/70 text-amber-900 border-amber-200'}`
+                                                }, `${val / 1000000} Tr`);
+                                            })
+                                        )
+                                    ),
                                     (() => {
                                         const src = bhGroup === 'CE' ? ceData : (bhGroup === 'CE_LG' ? ceLgData : ictData);
                                         const list = src[bhCat] || [];
                                         const p = (bhCat === 'IP18 Pro / Pro Max' || bhCat === 'IP Duo') ? 1000000 : parseCurrency(bhPrice);
                                         const tier = p ? list.find(t => p <= t.max) : null;
-                                        if (!tier) return h('div', { className: 'text-xs text-slate-400 text-center py-4' }, 'Nhập giá máy để hiển thị mức phí BH.');
+                                        if (!tier) return h('div', { className: 'text-xs text-slate-400 text-center py-4' }, 'Chọn nhanh mốc giá chẵn ở trên hoặc nhập giá máy để xem phí BH.');
 
                                         const buildBhQuote = () => {
                                             const lines = [`🛡️ BÁO GIÁ GÓI BẢO HÀNH ĐMX — ${bhCat.toUpperCase()}`];
@@ -2174,9 +2229,16 @@ Cấu trúc:
                             h('button', { onClick: () => setShowImportPmh(false), className: 'p-2 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
                         ),
                         h('input', { type: 'text', value: pmhAiFilterRule, onChange: e => { setPmhAiFilterRule(e.target.value); localStorage.setItem('dmx_pmh_ai_filter_rule', e.target.value); }, placeholder: 'Quy tắc lọc AI...', className: 'w-full p-2.5 bg-slate-50 border rounded-xl text-xs' }),
-                        h('label', { className: 'btn-native w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 cursor-pointer' },
-                            h('i', { className: 'fa-solid fa-camera' }), 'Chọn Ảnh Phiếu Mua Hàng Để AI Đọc',
-                            h('input', { type: 'file', accept: 'image/*', multiple: true, className: 'hidden', onChange: async (e) => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) { const ex = await extractJsonFromImages(files, 'pmh'); if (ex) setImportPmhInput(ex); } } })
+                        h('div', { className: 'flex gap-2' },
+                            h('label', { className: 'btn-native flex-[2] py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 cursor-pointer' },
+                                h('i', { className: 'fa-solid fa-camera' }), 'Chọn Ảnh PMH Để AI Đọc',
+                                h('input', { type: 'file', accept: 'image/*', multiple: true, className: 'hidden', onChange: async (e) => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) { const ex = await extractJsonFromImages(files, 'pmh'); if (ex) setImportPmhInput(ex); } } })
+                            ),
+                            h('button', { type: 'button', onClick: () => {
+                                const promptPmh = `Đọc hình ảnh Phiếu Mua Hàng (PMH) ĐMX và xuất duy nhất 1 khối JSON object nhóm theo ngành hàng (ICT, Điện Tử, Tủ Lạnh, Máy Giặt, Lọc Nước, Gia Dụng, Máy Lạnh, Đặc Biệt). Bỏ qua phiếu đã hết hạn/hết lượt.\nMẫu: {"ICT":[{"value":"500.000đ","condition":"Điều kiện áp dụng","qty":1,"expiry":""}]}`;
+                                copyText(promptPmh);
+                                showToast("Đã copy câu lệnh quét PMH!");
+                            }, className: 'btn-native flex-1 py-3 bg-slate-100 text-slate-700 rounded-2xl font-bold text-xs' }, 'Copy Lệnh AI')
                         ),
                         h('textarea', { value: importPmhInput, onChange: e => setImportPmhInput(e.target.value), rows: 5, placeholder: 'Dán JSON PMH tại đây...', className: 'w-full p-3 bg-slate-50 border rounded-2xl font-mono text-xs' }),
                         h('div', { className: 'flex gap-2' },
@@ -2192,7 +2254,7 @@ Cấu trúc:
                             h('h3', { className: 'font-black text-base' }, 'Thêm Phiếu Mua Hàng Lẻ'),
                             h('button', { onClick: () => setShowAddPmhModal(false), className: 'p-2 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
                         ),
-                        h('input', { type: 'text', value: newPmhInput.group, onChange: e => setNewPmhInput({ ...newPmhInput, group: e.target.value }), placeholder: 'Nhóm ngành (VD: ICT, Tủ Lạnh, Đặc Biệt)', className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' }),
+                        h('input', { type: 'text', value: newPmhInput.group, onChange: e => setNewPmhInput({ ...newPmhInput, group: e.target.value }), placeholder: 'Nhóm ngành (VD: ICT, Tủ Lạnh, Máy Lạnh, Đặc Biệt)', className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' }),
                         h('input', { type: 'text', value: newPmhInput.value, onChange: e => setNewPmhInput({ ...newPmhInput, value: e.target.value }), placeholder: 'Trị giá (VD: 500.000đ)', className: 'w-full p-2.5 bg-slate-50 border rounded-xl font-bold' }),
                         h('textarea', { value: newPmhInput.condition, onChange: e => setNewPmhInput({ ...newPmhInput, condition: e.target.value }), rows: 3, placeholder: 'Điều kiện áp dụng...', className: 'w-full p-2.5 bg-slate-50 border rounded-xl text-xs' }),
                         h('div', { className: 'flex gap-2' },
@@ -2334,25 +2396,40 @@ Cấu trúc:
                             h('h3', { className: 'font-black text-base text-slate-900 flex items-center gap-2' }, h('i', { className: 'fa-solid fa-bolt text-amber-500' }), 'Tư Vấn Nhanh (PMH, Trả Góp & BH)'),
                             h('button', { onClick: () => setShowAdvisorModal(false), className: 'btn-native p-2 text-slate-400 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
                         ),
-                        h('div', { className: 'space-y-3 shrink-0' },
+                        h('div', { className: 'space-y-2.5 shrink-0' },
                             h('div', { className: 'flex flex-wrap gap-1.5' },
                                 ['Máy lạnh', 'Tivi', 'Tủ lạnh', 'Máy giặt / Sấy', 'Máy lọc nước', 'Điện thoại / Laptop', 'Gia dụng'].map(cat =>
                                     h('button', { key: cat, onClick: () => { triggerHaptic(); setAdvisorCat(cat); }, className: `btn-native px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${advisorCat === cat ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 text-slate-600 border-slate-200'}` }, cat)
                                 )
                             ),
-                            h('input', { type: 'text', inputMode: 'numeric', value: advisorPrice ? formatCurrency(advisorPrice) : '', onChange: e => setAdvisorPrice(e.target.value.replace(/\D/g, '')), placeholder: 'Nhập giá bán (VD: 12.500.000)', className: 'w-full text-xl font-black text-slate-900 bg-slate-50 border-2 border-amber-300 rounded-2xl px-4 py-2.5 outline-none' })
+                            h('input', { type: 'text', inputMode: 'numeric', value: advisorPrice ? formatCurrency(advisorPrice) : '', onChange: e => setAdvisorPrice(e.target.value.replace(/\D/g, '')), placeholder: 'Nhập hoặc chọn nhanh giá máy...', className: 'w-full text-xl font-black text-slate-900 bg-slate-50 border-2 border-amber-300 rounded-2xl px-4 py-2.5 outline-none' }),
+                            h('div', { className: 'flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5' },
+                                QUICK_PRICE_PRESETS.map(val => {
+                                    const isAct = parseCurrency(advisorPrice) === val;
+                                    return h('button', {
+                                        key: val,
+                                        type: 'button',
+                                        onClick: () => { triggerHaptic(); setAdvisorPrice(String(val)); },
+                                        className: `btn-native shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-extrabold border ${isAct ? 'bg-amber-500 text-white border-amber-500 shadow-2xs' : 'bg-amber-50/70 text-amber-900 border-amber-200'}`
+                                    }, `${val / 1000000} Tr`);
+                                })
+                            )
                         ),
                         h('div', { className: 'overflow-y-auto flex-1 space-y-3 mt-3 pr-1' },
-                            !parseCurrency(advisorPrice) ? h('div', { className: 'p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed' }, 'Nhập giá sản phẩm để hệ thống tự lọc PMH, tính trả góp 0% và báo phí Bảo hành ĐMX!') :
+                            !parseCurrency(advisorPrice) ? h('div', { className: 'p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed' }, 'Chọn nhanh mốc giá chẵn ở trên hoặc nhập giá sản phẩm để hệ thống tự lọc PMH, tính trả góp 0% và báo phí Bảo hành ĐMX!') :
                             h(React.Fragment, null,
                                 h('div', { className: 'p-3 bg-purple-50/70 border border-purple-200 rounded-2xl space-y-2' },
                                     h('div', { className: 'text-[10px] font-black uppercase text-purple-800' }, `PMH Khả Dụng (${advisorResults.matchingPmhs.length})`),
+                                    advisorResults.matchingPmhs.length === 0 ? h('div', { className: 'text-[11px] text-slate-500 italic' }, 'Không có PMH nào khớp khung giá/ngành này trong kho.') :
                                     advisorResults.matchingPmhs.map((p, idx) => {
                                         const pmhValNum = parseCurrency(p.value);
                                         const finalPrice = Math.max(0, parseCurrency(advisorPrice) - pmhValNum);
                                         const currentQty = p.qty !== undefined ? p.qty : 1;
                                         return h('div', { key: idx, className: 'p-2.5 bg-white rounded-xl border border-purple-100 flex items-center justify-between gap-2 text-xs' },
-                                            h('div', { className: 'flex-1' }, h('div', { className: 'font-black text-red-600' }, `Giảm ${p.value} (Còn ${currentQty})`), h('div', { className: 'text-[10px] text-slate-600' }, p.condition)),
+                                            h('div', { className: 'flex-1' },
+                                                h('div', { className: 'font-black text-red-600' }, `[${p.group}] Giảm ${p.value} (Còn ${currentQty})`),
+                                                h('div', { className: 'text-[10px] text-slate-600' }, p.condition)
+                                            ),
                                             h('div', { className: 'text-right shrink-0' },
                                                 pmhValNum > 0 && h('div', { className: 'font-black text-emerald-700' }, `${formatCurrency(finalPrice)}đ`),
                                                 h('button', { onClick: () => { const cur = { ...pmhData }; if (cur[p.group] && cur[p.group][p.idx]) { cur[p.group][p.idx].qty = Math.max(0, currentQty - 1); savePmhLocally(cur); triggerHaptic(); showToast(`Đã trừ 1 phiếu ${p.value}!`); } }, className: 'btn-native px-2 py-1 bg-purple-600 text-white rounded-lg text-[10px] font-bold mt-1' }, 'Dùng (-1)')
@@ -2407,10 +2484,17 @@ Cấu trúc:
                             h('h3', { className: 'font-bold text-base text-emerald-800' }, 'Quét Ảnh Hóa Đơn AI'),
                             h('button', { onClick: () => setShowJsonModal(false), className: 'btn-native p-2 text-slate-400 bg-slate-100 rounded-full' }, h('i', { className: 'fa-solid fa-xmark' }))
                         ),
-                        h('label', { className: 'btn-native w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 cursor-pointer shrink-0 shadow-sm' },
-                            h('i', { className: 'fa-solid fa-camera text-base' }),
-                            h('span', null, 'Chụp / Chọn Ảnh Hóa Đơn Để AI Đọc'),
-                            h('input', { type: 'file', accept: 'image/*', multiple: true, className: 'hidden', onChange: async (e) => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) { const ex = await extractJsonFromImages(files, 'crm'); if (ex) { setJsonInputText(ex); setShowRawJsonEditor(false); } } } })
+                        h('div', { className: 'flex gap-2 shrink-0' },
+                            h('label', { className: 'btn-native flex-[2] py-3.5 px-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm' },
+                                h('i', { className: 'fa-solid fa-camera text-base' }),
+                                h('span', null, 'Chọn Ảnh Hóa Đơn AI'),
+                                h('input', { type: 'file', accept: 'image/*', multiple: true, className: 'hidden', onChange: async (e) => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) { const ex = await extractJsonFromImages(files, 'crm'); if (ex) { setJsonInputText(ex); setShowRawJsonEditor(false); } } } })
+                            ),
+                            h('button', { type: 'button', onClick: () => {
+                                const p = `Đọc hóa đơn ĐMX và trả về duy nhất 1 mảng JSON:\n[{"salutation":"Anh","name":"Tên KH","phone":"09...","address":"Địa chỉ","orderCode":"","purchaseDate":"${todayStr}","deliveryDate":"${todayStr}","products":[{"productName":"Tên SP + giá","productCondition":"new","warrantyMonths":12,"note":""}]}]`;
+                                copyText(p);
+                                showToast("Đã copy lệnh quét hóa đơn!");
+                            }, className: 'btn-native flex-1 py-3.5 px-2 bg-slate-100 text-slate-700 rounded-2xl font-bold text-xs' }, 'Copy Lệnh AI')
                         ),
                         parsedAiPreview && !showRawJsonEditor ? h('div', { className: 'overflow-y-auto flex-1 space-y-2.5 pr-1' },
                             h('div', { className: 'flex items-center justify-between' },
@@ -2453,14 +2537,19 @@ Cấu trúc:
                             h('button', { onClick: () => setCloudTab('ai'), className: `py-2 rounded-xl text-[10px] font-bold ${cloudTab === 'ai' ? 'bg-white shadow-2xs text-amber-600' : 'text-slate-500'}` }, 'AI Key'),
                             h('button', { onClick: () => setCloudTab('security'), className: `py-2 rounded-xl text-[10px] font-bold ${cloudTab === 'security' ? 'bg-white shadow-2xs text-rose-600' : 'text-slate-500'}` }, 'Khóa PIN')
                         ),
-                        h('div', { className: 'space-y-3' },
+                        h('div', { className: 'space-y-3 overflow-y-auto' },
                             cloudTab === 'sync' && h(React.Fragment, null,
                                 h('input', { type: 'url', value: tempGasUrl, onChange: e => setTempGasUrl(e.target.value), className: 'w-full p-3 bg-slate-50 border rounded-xl font-mono text-xs' }),
                                 h('button', { onClick: () => { const t = tempGasUrl.trim(); setGasUrl(t); localStorage.setItem('dmx_gas_webapp_url', t); showToast("Đã lưu Link Hợp Nhất!"); if (t) pushDataToCloud({}, true); }, className: 'btn-native w-full py-3.5 bg-blue-600 text-white rounded-xl font-bold text-xs' }, 'Lưu & Đồng Bộ')
                             ),
                             cloudTab === 'ai' && h(React.Fragment, null,
-                                h('input', { type: 'text', value: tempGeminiKey, onChange: e => setTempGeminiKey(e.target.value), className: 'w-full p-3 bg-slate-50 border rounded-xl font-mono text-xs' }),
-                                h('button', { onClick: handleTestGeminiKey, className: 'btn-native w-full py-3.5 bg-amber-500 text-white rounded-xl font-bold text-xs' }, 'Kiểm Tra & Lưu Key')
+                                h('div', { className: 'p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-[11px] text-emerald-900 space-y-1' },
+                                    h('div', { className: 'font-black' }, '✓ Đã gắn sẵn Gemini API Key mặc định của bạn!'),
+                                    h('div', null, 'Bạn có thể bấm nút bên dưới để kiểm tra kết nối trực tiếp hoặc đổi sang Key mới bất cứ lúc nào.')
+                                ),
+                                h('input', { type: 'text', value: tempGeminiKey, onChange: e => setTempGeminiKey(e.target.value), placeholder: 'Dán mã AQ.Ab8... hoặc AIzaSy... vào đây', className: 'w-full p-3 bg-slate-50 border rounded-xl font-mono text-xs' }),
+                                aiKeyTestResult && h('div', { className: `p-2.5 rounded-xl text-[11px] font-bold border ${aiKeyTestResult.startsWith('✅') ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200'}` }, aiKeyTestResult),
+                                h('button', { onClick: handleTestGeminiKey, className: 'btn-native w-full py-3.5 bg-amber-500 text-white rounded-xl font-bold text-xs' }, 'Kiểm Tra Trực Tiếp & Lưu Key')
                             ),
                             cloudTab === 'security' && (appPin
                                 ? h('button', { onClick: () => { setAppPin(''); localStorage.removeItem('dmx_app_pin'); showToast("Đã tắt khóa PIN!"); }, className: 'btn-native w-full py-3 bg-red-600 text-white rounded-xl text-xs font-bold' }, 'Tắt Khóa PIN')
@@ -2538,7 +2627,7 @@ Cấu trúc:
         ReactDOM.createRoot(document.getElementById('root')).render(h(MainApp));
     </script>
 
-    <!-- MÃ NGUỒN NGUYÊN BẢN 100% CỦA DASHBOARD ĐỔ SỐ CÁ NHÂN (v10.0 AI CAM KẾT CA) -->
+    <!-- MÃ NGUỒN NGUYÊN BẢN 100% CỦA DASHBOARD ĐỔ SỐ CÁ NHÂN (v10.4) -->
     <script type="text/plain" id="doso-source-template">
 <!DOCTYPE html>
 <html lang="vi">
@@ -3659,7 +3748,7 @@ Cấu trúc:
                 const diagBox = document.getElementById('driveDiagBox');
                 if (diagBox && payload) {
                     const teamPreview = Array.isArray(payload.team_ranking) ? payload.team_ranking.map(t => `${t.name}(${t.id}): ${t.revenue}tr | TC:${t.installmentRate}%`).join('\n') : 'Không có';
-                    diagBox.value = `Phiên bản: ${payload.script_version || 'v27'}\nTab TARGET: ${payload.debug_target_sheet || '?'}\nTab LK NV: ${payload.debug_lk_sheet || '?'}\nTab Thi Đua: ${payload.debug_source_sheet || '?'}\nTarget: ${payload.tong_target} | DT LK: ${payload.doanh_thu_lk} | Trả chậm: ${payload.ty_le_tra_cham}%\nNgành khớp: ${payload.debug_matched_count || (payload.categories ? payload.categories.length : 0)}\n--- Danh sách NV ---\n${teamPreview}`;
+                    diagBox.value = `Phiên bản: ${payload.script_version || 'v28'}\nTab TARGET: ${payload.debug_target_sheet || '?'}\nTab LK NV: ${payload.debug_lk_sheet || '?'}\nTab Thi Đua: ${payload.debug_source_sheet || '?'}\nTarget: ${payload.tong_target} | DT LK: ${payload.doanh_thu_lk} | Trả chậm: ${payload.ty_le_tra_cham}%\nNgành khớp: ${payload.debug_matched_count || (payload.categories ? payload.categories.length : 0)}\n--- Danh sách NV ---\n${teamPreview}`;
                 }
 
                 if (!payload || payload.ok === false) {

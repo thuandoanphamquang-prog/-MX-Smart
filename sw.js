@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tro-ly-dmx-hyper-v10-0';
+const CACHE_NAME = 'tro-ly-dmx-hyper-v10-4';
 const PRECACHE_ASSETS = [
   './',
   './index.html',

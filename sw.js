@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tro-ly-dmx-hyper-v10-4';
+const CACHE_NAME = 'tro-ly-dmx-hyper-v10-5';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -25,7 +25,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = event.request.url;
 
-  if (url.includes('script.google.com') || url.includes('generativelanguage.googleapis.com')) {
+  if (url.includes('script.google.com')) {
     return;
   }
 

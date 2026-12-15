@@ -2000,17 +2000,6 @@
                                         );
                                     })
                             ),
-                                                    h('div', { className: 'flex items-center gap-1.5 shrink-0' },
-                                                        h('button', { onClick: () => { const cur = { ...pmhData }; cur[grp][it.origIdx].qty = Math.max(0, (it.qty || 0) - 1); savePmhLocally(cur); triggerHaptic(); }, className: 'btn-native w-7 h-7 rounded-lg bg-slate-100 font-black' }, '-'),
-                                                        h('span', { className: 'w-6 text-center font-black text-xs' }, it.qty ?? 1),
-                                                        h('button', { onClick: () => { const cur = { ...pmhData }; cur[grp][it.origIdx].qty = (it.qty || 0) + 1; savePmhLocally(cur); triggerHaptic(); }, className: 'btn-native w-7 h-7 rounded-lg bg-purple-100 font-black text-purple-700' }, '+')
-                                                    )
-                                                )
-                                            )
-                                        )
-                                    );
-                                })
-                            ),
 
                             assistTab === 'qr' && h('div', { className: 'space-y-3' },
                                 h('div', { className: 'flex gap-2' },
@@ -2602,7 +2591,7 @@
         ReactDOM.createRoot(document.getElementById('root')).render(h(MainApp));
     </script>
 
-    <!-- MÃ NGUỒN NGUYÊN BẢN 100% CỦA DASHBOARD ĐỔ SỐ CÁ NHÂN (v10.6) -->
+    <!-- MÃ NGUỒN NGUYÊN BẢN 100% CỦA DASHBOARD ĐỔ SỐ CÁ NHÂN (v10.7) -->
     <script type="text/plain" id="doso-source-template">
 <!DOCTYPE html>
 <html lang="vi">
@@ -3048,1149 +3037,703 @@
     </div>
 
     <script>
-        function tapFeedback() {
-            if (navigator.vibrate) navigator.vibrate(14);
+        const DOSO_STORAGE_KEY = 'thi_dua_t11_thuan_168806_v10';
+        const DOSO_HISTORY_KEY = 'thi_dua_history_thuan_168806_v10';
+        let appsScriptUrl = "https://script.google.com/macros/s/AKfycbzab-OMZStAsoXJxFKcwmEreCd6hvXdvT5nKprZWWTf_60WhGFFCNsPllNR-Xj5H0nO/exec";
+        let autoSyncOnLoad = true;
+        let daysPassed = 14, daysInMonth = 31, totalTarget = 1848, currTotalRevenue = 440.92, prevTotalRevenue = 440.92;
+        let installmentRate = 38.5, completed100Manual = null;
+        let currentFilter = 'all', viewMode = 'cards', tableZoom = 100, isFullscreen = false;
+        let currentCompareRef = 'prev', inspectedCategoryName = '', activeAiMode = 'commitment';
+        let leadSelectedCatNames = [], leadSelectedEmpIds = [], leadOfficialEmpOverride = null;
+        let teamRankingData = [], lastDriveDiagInfo = {};
+        let categories = [
+            { name: "T12 - Điện thoại OPPO", target: 51, prev: 0, curr: 0, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Điện thoại Vivo", target: 28, prev: 0, curr: 0, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Điện thoại Realme", target: 29, prev: 0, curr: 0, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Tablet & Điện thoại Android", target: 221, prev: 44.22, curr: 44.22, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Laptop", target: 53, prev: 19.99, curr: 19.99, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Đồng hồ thông minh", target: 8, prev: 1.84, curr: 1.84, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Loa", target: 4, prev: 0.5, curr: 0.5, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Đèn năng lượng mặt trời", target: 4, prev: 4, curr: 4, unit: "SL", shiftDone: true },
+            { name: "T12 - CE Samsung", target: 66, prev: 7.77, curr: 7.77, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Điện tử", target: 113, prev: 38.98, curr: 38.98, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Tivi TCL", target: 15, prev: 0, curr: 0, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Máy lạnh", target: 5, prev: 2, curr: 2, unit: "SL", shiftDone: false },
+            { name: "T12 - Máy giặt, sấy, rửa chén", target: 119, prev: 18.41, curr: 18.41, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Tủ lạnh, đông, mát", target: 92, prev: 7.93, curr: 7.93, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Máy lọc nước", target: 51, prev: 48.26, curr: 48.26, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Hút bụi / Lọc KK / Hút ẩm", target: 15, prev: 9.16, curr: 9.16, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Sim + VAS", target: 8, prev: 2, curr: 2, unit: "SL", shiftDone: false },
+            { name: "T12 - Bảo hiểm NCC", target: 25, prev: 24.81, curr: 24.81, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Bảo hiểm Tổng", target: 168, prev: 52.06, curr: 52.06, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Trả chậm HomeCredit", target: 325, prev: 85.38, curr: 85.38, unit: "Tr.đ", shiftDone: false },
+            { name: "T12 - Vay tiền mặt & Mở thẻ", target: 66, prev: 0, curr: 0, unit: "SL", shiftDone: false }
+        ];
+
+        function tapFeedback() { if (navigator.vibrate) navigator.vibrate(12); }
+        function showDosoToast(msg) {
+            const t = document.getElementById('toast'), m = document.getElementById('toastMsg');
+            if (!t || !m) return;
+            m.textContent = msg; t.classList.remove('hidden');
+            clearTimeout(window._dosoToastTimer);
+            window._dosoToastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
         }
-
-        const INITIAL_STATE = {
-            daysPassed: new Date().getDate(),
-            daysInMonth: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate(),
-            monthPrefix: 'T' + (new Date().getMonth() + 1),
-            lastSyncLabel: '', totalTarget: 1617.00, prevTotalRevenue: 0, currTotalRevenue: 0,
-            myInstallmentRate: 38.50, myInstallmentAmount: 0, myCompleted100: null,
-            officialTargetEmpCount: 8, totalStoreEmpCount: 9, shiftCheckedNames: [],
-            items: [
-                { stt: 1, name: "T12 - Máy sấy / Máy rửa chén", short: "MS / MRC", unit: "Tr.đ", target: 15.00, prev: 0, curr: 0, note: "Giữ nhịp đều", aliases: ["máy sấy", "máy rửa chén", "ms", "mrc"] },
-                { stt: 2, name: "T12 - CE LG", short: "LG", unit: "Tr.đ", target: 113.00, prev: 0, curr: 0, note: "Đẩy thêm đơn tivi/máy giặt LG", aliases: ["ce lg", "lg"] },
-                { stt: 3, name: "T12 - Trả chậm FECREDIT, SAMSUNG F+ , SHINHAN, MCREDIT", short: "Fe / SS F+ / Shinhan", unit: "Tr.đ", target: 200.51, prev: 0, curr: 0, note: "Nhường hồ sơ cho HC", aliases: ["fecredit", "fe", "samsung f+", "shinhan", "mcredit"] },
-                { stt: 4, name: "T12 - Quạt gió", short: "Quạt", unit: "Tr.đ", target: 6.19, prev: 0, curr: 0, note: "Đã vượt nhịp", aliases: ["quạt gió", "quạt"] },
-                { stt: 5, name: "T12 - Trả chậm Homecredit", short: "HC", unit: "Tr.đ", target: 358.26, prev: 0, curr: 0, note: "Trọng tâm trả chậm HC", aliases: ["homecredit", "hc"] },
-                { stt: 6, name: "T12 - Tai nghe", short: "Tai nghe", unit: "Tr.đ", target: 4.91, prev: 0, curr: 0, note: "Bán kèm ĐT/Laptop", aliases: ["tai nghe"] },
-                { stt: 7, name: "T12 - Sạc dự phòng", short: "SDP", unit: "Tr.đ", target: 5.24, prev: 0, curr: 0, note: "Bán kèm ĐT", aliases: ["sạc dự phòng", "sdp"] },
-                { stt: 8, name: "T12 - Tủ Lạnh / Đông / Mát", short: "Tủ lạnh", unit: "Tr.đ", target: 93.87, prev: 0, curr: 0, note: "Đẩy mạnh tủ lạnh/đông/mát", aliases: ["tủ lạnh", "tủ đông", "tủ mát"] },
-                { stt: 9, name: "T12 - Laptop", short: "Laptop", unit: "Tr.đ", target: 56.90, prev: 0, curr: 0, note: "Duy trì nhịp độ", aliases: ["laptop"] },
-                { stt: 10, name: "T12 - Cáp sạc", short: "Cáp sạc", unit: "Tr.đ", target: 3.11, prev: 0, curr: 0, note: "Bán kèm ĐT/PK", aliases: ["cáp sạc"] },
-                { stt: 11, name: "T12 - ĐIỆN THOẠI & TABLET ANDROID", short: "Android", unit: "Tr.đ", target: 254.30, prev: 0, curr: 0, note: "Combo Android: nhận thêm từ Vivo & Realme", aliases: ["điện thoại & tablet android", "android"] },
-                { stt: 12, name: "T12 - Nồi cơm & Nồi chiên", short: "Nồi cơm, chiên", unit: "Tr.đ", target: 32.53, prev: 0, curr: 0, note: "Ghép đơn gia dụng", aliases: ["nồi cơm", "nồi chiên"] },
-                { stt: 13, name: "T12 - Máy giặt", short: "MG", unit: "Tr.đ", target: 110.59, prev: 0, curr: 0, note: "Đẩy thêm đơn máy giặt", aliases: ["máy giặt", "mg"] },
-                { stt: 14, name: "T12 - Máy lọc KK - Hút bụi - Hút ẩm", short: "Hút bụi / Lọc KK", unit: "Tr.đ", target: 24.57, prev: 0, curr: 0, note: "Đẩy thêm hút bụi/lọc khí", aliases: ["máy lọc kk", "hút bụi", "hút ẩm"] },
-                { stt: 15, name: "T12 - Phụ kiện khác IT & Nhóm khác", short: "PK khác IT", unit: "Tr.đ", target: 34.36, prev: 0, curr: 0, note: "Bán kèm PK", aliases: ["phụ kiện khác it", "pk khác"] },
-                { stt: 16, name: "T12 - Trả Chậm Điện máy & Gia dụng", short: "Trả chậm ĐM & GD", unit: "Tr.đ", target: 374.23, prev: 0, curr: 0, note: "Tập trung hồ sơ trả chậm ĐM/GD", aliases: ["trả chậm điện máy", "trả chậm đm"] },
-                { stt: 17, name: "T12 - Đồng hồ & Smartwatch", short: "ĐHTT/wear", unit: "Tr.đ", target: 10.09, prev: 0, curr: 0, note: "Bán kèm ĐT", aliases: ["đồng hồ", "smartwatch", "đhtt"] },
-                { stt: 18, name: "T12 - Máy lọc nước", short: "Máy lọc nước", unit: "Tr.đ", target: 48.27, prev: 0, curr: 0, note: "Ghép đơn gia đình", aliases: ["máy lọc nước"] },
-                { stt: 19, name: "T12 - Điện thoại Vivo", short: "Vivo", unit: "Tr.đ", target: 37.31, prev: 0, curr: 0, note: "Combo Android: cộng thẳng vào Android", aliases: ["vivo", "điện thoại vivo"] },
-                { stt: 20, name: "T12 - Camera", short: "Camera", unit: "Tr.đ", target: 7.20, prev: 0, curr: 0, note: "Ghép đơn gia đình", aliases: ["camera"] },
-                { stt: 21, name: "T12 - Điện tử", short: "Điện tử (tổng)", unit: "Tr.đ", target: 144.97, prev: 0, curr: 0, note: "Combo Điện tử: nhận thêm từ SS & TCL", aliases: ["điện tử", "tivi"] },
-                { stt: 22, name: "T12 - Vay tiền mặt", short: "Vay tiền mặt", unit: "Tr.đ", target: 67.73, prev: 0, curr: 0, note: "Bám sát về đích", aliases: ["vay tiền mặt", "vay"] },
-                { stt: 23, name: "T12 - Điện tử Samsung", short: "Tivi Samsung", unit: "Tr.đ", target: 50.68, prev: 0, curr: 0, note: "Combo Điện tử: cộng thẳng vào Điện tử", aliases: ["điện tử samsung", "tivi samsung"] },
-                { stt: 24, name: "T12 - Bảo hiểm Thợ ĐMX", short: "BH ĐMX", unit: "Tr.đ", target: 161.57, prev: 0, curr: 0, note: "Trọng tâm bảo hiểm ĐMX", aliases: ["bảo hiểm thợ đmx", "bh đmx"] },
-                { stt: 25, name: "T12 - Ví trả sau", short: "Ví trả sau", unit: "Tr.đ", target: 37.29, prev: 0, curr: 0, note: "Bám sát mốc 100%", aliases: ["ví trả sau"] },
-                { stt: 26, name: "T12 - Bảo hiểm Thợ ICT", short: "BH ICT", unit: "Tr.đ", target: 109.16, prev: 0, curr: 0, note: "Ghép đơn ĐT/Laptop", aliases: ["bảo hiểm thợ ict", "bh ict"] },
-                { stt: 27, name: "T12 - Loa Phụ Kiện", short: "Loa", unit: "Tr.đ", target: 4.00, prev: 0, curr: 0, note: "Bán kèm giải trí", aliases: ["loa phụ kiện", "loa"] },
-                { stt: 28, name: "T12 - Bảo hiểm Tổng", short: "BH Tổng", unit: "Tr.đ", target: 32.76, prev: 0, curr: 0, note: "Giữ nhịp đều", aliases: ["bảo hiểm tổng", "bh tổng"] },
-                { stt: 29, name: "T12 - Tivi TCL", short: "Tivi TCL", unit: "Tr.đ", target: 16.01, prev: 0, curr: 0, note: "Combo Điện tử: cộng thẳng vào Điện tử", aliases: ["tivi tcl", "tcl"] },
-                { stt: 30, name: "T12 - Điện thoại Realme", short: "realme", unit: "Tr.đ", target: 31.63, prev: 0, curr: 0, note: "Combo Android: cộng thẳng vào Android", aliases: ["realme", "điện thoại realme"] },
-                { stt: 31, name: "T12 - Phụ kiện công nghệ", short: "PK công nghệ", unit: "Tr.đ", target: 1.54, prev: 0, curr: 0, note: "Phá băng 0%", aliases: ["phụ kiện công nghệ", "pk công nghệ"] },
-                { stt: 32, name: "T12 - Đèn năng lượng mặt trời", short: "Đèn NLMT", unit: "SL", target: 4, prev: 0, curr: 0, note: "Chốt đơn đèn NLMT", aliases: ["đèn năng lượng", "đèn"] },
-                { stt: 33, name: "T12 - Sim ĐMX", short: "Sim ĐMX", unit: "SL", target: 16.80, prev: 0, curr: 0, note: "Combo Sim: 1 Sim ĐMX ăn cả Sim ĐMX + Sim", aliases: ["sim đmx"] },
-                { stt: 34, name: "T12 - Sim", short: "Sim", unit: "SL", target: 21, prev: 0, curr: 0, note: "Combo Sim: ghép chung Sim ĐMX", aliases: ["sim"] },
-                { stt: 35, name: "T12 - Máy nước nóng", short: "MNN", unit: "SL", target: 8, prev: 0, curr: 0, note: "Đẩy thêm đơn MNN", aliases: ["máy nước nóng", "mnn"] },
-                { stt: 36, name: "T12 - Máy Lạnh", short: "Máy Lạnh", unit: "SL", target: 8.67, prev: 0, curr: 0, note: "Đẩy đơn máy lạnh", aliases: ["máy lạnh"] },
-                { stt: 37, name: "T12 - Nạp rút", short: "Nạp rút", unit: "SL", target: 21, prev: 0, curr: 0, note: "Chốt đều giao dịch nạp rút", aliases: ["nạp rút"] },
-                { stt: 38, name: "T12 - VAS", short: "Vas", unit: "SL", target: 101, prev: 0, curr: 0, note: "Chốt đều thu hộ/thanh toán", aliases: ["vas"] },
-                { stt: 39, name: "T12 - MỞ THẺ TÍN DỤNG VPBANK MWG VÀ TPBANK EVO", short: "Mở thẻ TD", unit: "SL", target: 1, prev: 0, curr: 0, note: "Chốt mở thẻ tín dụng", aliases: ["mở thẻ", "thẻ tín dụng", "vpbank", "tpbank"] }
-            ]
-        };
-        const STORAGE_KEY = 'thi_dua_t11_thuan_168806_v10';
-        const HISTORY_KEY = 'thi_dua_t11_thuan_168806_history_45d_v2';
-        const PREFS_KEY = 'thi_dua_t11_thuan_168806_prefs_v2';
-        const MY_EMP_ID = '168806', MY_EMP_NAME = 'Đoàn Phạm Quang Thuận';
-        let currentFilter = 'all', tableZoomPct = 100, isTableFullscreen = false, selectedHistoryId = null, compareRefId = 'auto';
-        let viewMode = window.innerWidth < 768 ? 'cards' : 'table', isManualDayOverride = false, activeTeamTab = 'revenue', inspectedCategoryName = '';
-        let appsScriptUrl = localStorage.getItem('dmx_gas_webapp_url') || 'https://script.google.com/macros/s/AKfycbzab-OMZStAsoXJxFKcwmEreCd6hvXdvT5nKprZWWTf_60WhGFFCNsPllNR-Xj5H0nO/exec';
-        let autoSyncOnLoad = true, isSyncingDrive = false, leadCategoryNames = [], leadEmployeeIds = null, leadOfficialEmpOverride = null, teamRanking = [], lastSnapshotPngDataUrl = '', currentSnapshotCustomCats = null;
-
-        window.addEventListener('message', (e) => {
-            if (!e.data) return;
-            if (e.data.type === 'SET_DARK_MODE') document.documentElement.classList.toggle('dark', !!e.data.value);
-            if (e.data.type === 'SET_UNIFIED_URL' && e.data.url) {
-                appsScriptUrl = e.data.url;
-                const inp = document.getElementById('appsScriptUrlInput');
-                if (inp) inp.value = appsScriptUrl;
-            }
-        });
-
-        function escapeHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-        function formatNum(num, unit = "Tr.đ") { if (num == null || isNaN(num)) return "0"; return unit === "SL" ? Math.round(num).toLocaleString('vi-VN') : Number(num).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-        function normalizeText(str) { return String(str || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/^t\d+\s*[-–—]\s*/i, "").replace(/[^a-z0-9\s/+&]/g, " ").replace(/\s+/g, " ").trim(); }
-        function shortEmpName(n) { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length <= 2 ? p.join(' ') : p.slice(-2).join(' '); }
-        function formatBchMentionTag(m) { const p = String(m.name || '').trim().split(/\s+/).filter(Boolean); const g = p.length ? p[p.length - 1] : 'NV'; return m.id ? '@BCH-3797-' + g + '-' + m.id : '@BCH-3797-' + g; }
-
-        function loadState() {
-            const now = new Date();
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (parsed && Array.isArray(parsed.items) && parsed.items.length) {
-                        const merged = { ...JSON.parse(JSON.stringify(INITIAL_STATE)), ...parsed };
-                        if (!isManualDayOverride) { merged.daysPassed = now.getDate(); merged.daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(); }
-                        if (Array.isArray(parsed.teamRanking)) teamRanking = parsed.teamRanking;
-                        return merged;
-                    }
-                }
-            } catch (e) {}
-            return JSON.parse(JSON.stringify(INITIAL_STATE));
-        }
-        let appState = loadState();
-        function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...appState, teamRanking })); } catch (e) {} }
-        function loadPrefs() {
-            try {
-                const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
-                if (p.viewMode) viewMode = p.viewMode;
-                if (p.compareRefId) compareRefId = p.compareRefId;
-                const sharedUrl = localStorage.getItem('dmx_gas_webapp_url');
-                if (sharedUrl) appsScriptUrl = sharedUrl;
-                else if (p.appsScriptUrl) appsScriptUrl = p.appsScriptUrl;
-                if (Array.isArray(p.leadCategoryNames)) leadCategoryNames = p.leadCategoryNames;
-                if (Array.isArray(p.leadEmployeeIds)) leadEmployeeIds = p.leadEmployeeIds;
-                if (p.leadOfficialEmpOverride) leadOfficialEmpOverride = p.leadOfficialEmpOverride;
-            } catch (e) {}
-            applyViewModeUI();
-            const inp = document.getElementById('appsScriptUrlInput'); if (inp) inp.value = appsScriptUrl;
+        function cleanShortName(n) { return String(n || '').replace(/^T\d{1,2}\s*[-–—]\s*/i, '').trim(); }
+        function fmtVal(n, u) {
+            const v = Number(n || 0);
+            if (u === 'SL') return String(Math.round(v));
+            return v.toFixed(2).replace('.', ',');
         }
         function savePrefs() {
             try {
-                localStorage.setItem(PREFS_KEY, JSON.stringify({ viewMode, compareRefId, appsScriptUrl, autoSyncOnLoad, leadCategoryNames, leadEmployeeIds, leadOfficialEmpOverride }));
-                if (appsScriptUrl) localStorage.setItem('dmx_gas_webapp_url', appsScriptUrl);
+                localStorage.setItem(DOSO_STORAGE_KEY, JSON.stringify({
+                    daysPassed, daysInMonth, totalTarget, currTotalRevenue, prevTotalRevenue,
+                    installmentRate, completed100Manual, categories, teamRankingData, appsScriptUrl,
+                    leadSelectedCatNames, leadSelectedEmpIds, leadOfficialEmpOverride
+                }));
             } catch (e) {}
         }
-
-        function countProjectedOrActual100(items) {
-            const dP = Math.max(1, appState.daysPassed), dM = Math.max(28, appState.daysInMonth);
-            return (items || []).filter(it => it && it.target > 0 && (it.curr >= it.target || ((it.curr / dP) * dM) >= it.target)).length;
-        }
-        function getEffectiveMyCompleted100() { const p = countProjectedOrActual100(appState.items); return appState.myCompleted100 > 0 ? Math.max(p, appState.myCompleted100) : p; }
-        function getMemberCategoryValue(m, it) {
-            if (!m || !m.categories) return 0;
-            if (typeof m.categories[it.name] === 'number') return m.categories[it.name];
-            const tn = normalizeText(it.name);
-            for (const [k, v] of Object.entries(m.categories)) if (normalizeText(k) === tn && typeof v === 'number') return v;
-            return 0;
-        }
-        function getLiveTeamMembers() {
-            const list = Array.isArray(teamRanking) ? JSON.parse(JSON.stringify(teamRanking)) : [];
-            const myMap = {}; appState.items.forEach(it => { myMap[it.name] = it.curr; });
-            const myComp = getEffectiveMyCompleted100();
-            let found = false;
-            list.forEach(m => {
-                if (String(m.id) === MY_EMP_ID || normalizeText(m.name).includes('quang thuan')) {
-                    found = true; m.id = MY_EMP_ID; m.name = MY_EMP_NAME; m.revenue = appState.currTotalRevenue; m.target = appState.totalTarget;
-                    m.installmentRate = appState.myInstallmentRate; m.completed100 = myComp; m.categories = myMap;
-                }
-            });
-            if (!found) list.unshift({ id: MY_EMP_ID, name: MY_EMP_NAME, revenue: appState.currTotalRevenue, target: appState.totalTarget, installmentRate: appState.myInstallmentRate, completed100: myComp, categories: myMap });
-            return list;
-        }
-
-        function getSelectedLeadMembers() {
-            const all = getLiveTeamMembers();
-            if (!Array.isArray(leadEmployeeIds)) return all;
-            const filtered = all.filter(m => leadEmployeeIds.includes(String(m.id)));
-            return filtered.length > 0 ? filtered : all;
-        }
-
-        function toggleLeadEmployeeSelection(empId, refreshSnapshot = false) {
-            const allIds = getLiveTeamMembers().map(m => String(m.id));
-            if (!Array.isArray(leadEmployeeIds)) leadEmployeeIds = [...allIds];
-            const idStr = String(empId);
-            const idx = leadEmployeeIds.indexOf(idStr);
-            if (idx === -1) {
-                leadEmployeeIds.push(idStr);
-            } else {
-                if (leadEmployeeIds.length <= 1) {
-                    showToast("Cần chọn ít nhất 1 nhân viên!");
-                    return;
-                }
-                leadEmployeeIds.splice(idx, 1);
-            }
-            savePrefs();
-            renderLeadEmployeeChips();
-            if (refreshSnapshot || !document.getElementById('leadSnapshotModal').classList.contains('hidden')) {
-                openLeadSnapshotModal(currentSnapshotCustomCats);
-            }
-            if (!document.getElementById('aiCoachModal').classList.contains('hidden')) {
-                runAiCoachMode('lead_push');
-            }
-        }
-
-        function selectAllLeadEmployees(refreshSnapshot = false) {
-            leadEmployeeIds = getLiveTeamMembers().map(m => String(m.id));
-            savePrefs();
-            renderLeadEmployeeChips();
-            if (refreshSnapshot || !document.getElementById('leadSnapshotModal').classList.contains('hidden')) {
-                openLeadSnapshotModal(currentSnapshotCustomCats);
-            }
-            if (!document.getElementById('aiCoachModal').classList.contains('hidden')) {
-                runAiCoachMode('lead_push');
-            }
-        }
-
-        function selectOfficialLeadEmployees(refreshSnapshot = false) {
-            const all = getLiveTeamMembers();
-            const official = all.filter(m => (m.target || 0) > 0 || String(m.id) === MY_EMP_ID).map(m => String(m.id));
-            leadEmployeeIds = official.length > 0 ? official : all.map(m => String(m.id));
-            savePrefs();
-            renderLeadEmployeeChips();
-            if (refreshSnapshot || !document.getElementById('leadSnapshotModal').classList.contains('hidden')) {
-                openLeadSnapshotModal(currentSnapshotCustomCats);
-            }
-            if (!document.getElementById('aiCoachModal').classList.contains('hidden')) {
-                runAiCoachMode('lead_push');
-            }
-        }
-
-        function renderLeadEmployeeChips() {
-            const all = getLiveTeamMembers();
-            if (!Array.isArray(leadEmployeeIds)) leadEmployeeIds = all.map(m => String(m.id));
-            const validSelected = all.filter(m => leadEmployeeIds.includes(String(m.id)));
-            const badgeEl = document.getElementById('leadEmpSelectedCountBadge');
-            if (badgeEl) badgeEl.textContent = `${validSelected.length}/${all.length}`;
-
-            const buildChipsHtml = (isSnapshotCtx) => all.map(m => {
-                const isSel = leadEmployeeIds.includes(String(m.id));
-                return '<button type="button" onclick="tapFeedback();toggleLeadEmployeeSelection(\'' + String(m.id).replace(/'/g, "\\'") + '\',' + (isSnapshotCtx ? 'true' : 'false') + ')" class="px-2 py-1 rounded-lg border text-[11px] ' +
-                    (isSel ? 'bg-indigo-600 text-white border-indigo-600 font-bold shadow-2xs' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 opacity-75') + '">' +
-                    (isSel ? '✓ ' : '') + escapeHtml(shortEmpName(m.name)) +
-                '</button>';
-            }).join('');
-
-            const aiEmpContainer = document.getElementById('leadEmployeeChipsList');
-            if (aiEmpContainer) aiEmpContainer.innerHTML = buildChipsHtml(false);
-            const snapEmpContainer = document.getElementById('snapshotEmployeeChipsList');
-            if (snapEmpContainer) snapEmpContainer.innerHTML = buildChipsHtml(true);
-        }
-
-        function calcRevenueRankInfo() {
-            const members = getLiveTeamMembers().sort((a, b) => (b.revenue || 0) - (a.revenue || 0));
-            const idx = members.findIndex(m => String(m.id) === MY_EMP_ID);
-            const nextPeer = idx > 0 ? members[idx - 1] : null;
-            return { rank: idx >= 0 ? idx + 1 : 1, total: members.length, nextPeer, needToNext: nextPeer ? Math.max(0, Number(((nextPeer.revenue || 0) - appState.currTotalRevenue + 0.01).toFixed(2))) : 0, members };
-        }
-        function calcInstallmentRankInfo() {
-            const members = getLiveTeamMembers().sort((a, b) => (b.installmentRate || 0) - (a.installmentRate || 0));
-            const idx = members.findIndex(m => String(m.id) === MY_EMP_ID);
-            const nextPeer = idx > 0 ? members[idx - 1] : null;
-            return { rank: idx >= 0 ? idx + 1 : 1, total: members.length, nextPeer, needToNext: nextPeer ? Math.max(0, Number(((nextPeer.installmentRate || 0) - appState.myInstallmentRate + 0.01).toFixed(2))) : 0, members };
-        }
-        function calcCompleted100RankInfo() {
-            const members = getLiveTeamMembers().sort((a, b) => (b.completed100 || 0) - (a.completed100 || 0));
-            const idx = members.findIndex(m => String(m.id) === MY_EMP_ID);
-            const myCnt = getEffectiveMyCompleted100();
-            const nextPeer = idx > 0 ? members[idx - 1] : null;
-            return { rank: idx >= 0 ? idx + 1 : 1, total: members.length, nextPeer, needToNext: nextPeer ? Math.max(0, (nextPeer.completed100 || 0) - myCnt + 1) : 0, members, myCnt };
-        }
-        function calcCategoryRankInfo(it) {
-            const members = getLiveTeamMembers().map(m => ({ ...m, catVal: getMemberCategoryValue(m, it) })).sort((a, b) => b.catVal - a.catVal);
-            const idx = members.findIndex(m => String(m.id) === MY_EMP_ID);
-            const nextPeer = idx > 0 ? members[idx - 1] : null;
-            const step = it.unit === 'SL' ? 1 : 0.01;
-            return { rank: idx >= 0 ? idx + 1 : 1, total: members.length, nextPeer, needToNext: nextPeer ? Math.max(0, Number((nextPeer.catVal - it.curr + step).toFixed(it.unit === 'SL' ? 0 : 2))) : 0, topPeer: members[0] || null, members };
-        }
-
-        function loadHistory() {
+        function loadPrefs() {
             try {
-                const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-                return Array.isArray(raw) ? raw.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)) : [];
-            } catch (e) { return []; }
+                const raw = localStorage.getItem(DOSO_STORAGE_KEY);
+                if (!raw) return;
+                const d = JSON.parse(raw);
+                if (d.daysPassed) daysPassed = d.daysPassed;
+                if (d.daysInMonth) daysInMonth = d.daysInMonth;
+                if (d.totalTarget) totalTarget = d.totalTarget;
+                if (typeof d.currTotalRevenue === 'number') currTotalRevenue = d.currTotalRevenue;
+                if (typeof d.prevTotalRevenue === 'number') prevTotalRevenue = d.prevTotalRevenue;
+                if (typeof d.installmentRate === 'number') installmentRate = d.installmentRate;
+                if (d.completed100Manual !== undefined) completed100Manual = d.completed100Manual;
+                if (Array.isArray(d.categories) && d.categories.length > 0) categories = d.categories;
+                if (Array.isArray(d.teamRankingData)) teamRankingData = d.teamRankingData;
+                if (d.appsScriptUrl) appsScriptUrl = d.appsScriptUrl;
+                if (Array.isArray(d.leadSelectedCatNames)) leadSelectedCatNames = d.leadSelectedCatNames;
+                if (Array.isArray(d.leadSelectedEmpIds)) leadSelectedEmpIds = d.leadSelectedEmpIds;
+                if (d.leadOfficialEmpOverride) leadOfficialEmpOverride = d.leadOfficialEmpOverride;
+            } catch (e) {}
+        }
+        function loadHistory() {
+            try { return JSON.parse(localStorage.getItem(DOSO_HISTORY_KEY) || '[]'); } catch (e) { return []; }
         }
         function saveHistory(list) {
-            try {
-                const clean = (list || []).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 60);
-                localStorage.setItem(HISTORY_KEY, JSON.stringify(clean));
-                updateHistoryBadges(clean.length);
-            } catch (e) {}
+            try { localStorage.setItem(DOSO_HISTORY_KEY, JSON.stringify(list.slice(0, 60))); } catch (e) {}
+            updateHistoryBadges(list.length);
         }
-        function updateHistoryBadges(c) { ['historyCountBadge', 'mobileHistoryBadge'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = c; }); }
-
-        function isSameDataSnapshot(snapA, snapB) {
-            if (!snapA || !snapB) return false;
-            if (Math.abs((snapA.currTotalRevenue || 0) - (snapB.currTotalRevenue || 0)) > 0.005) return false;
-            const dataA = snapA.data || {};
-            const dataB = snapB.data || {};
-            const keys = new Set([...Object.keys(dataA), ...Object.keys(dataB)]);
-            for (const k of keys) {
-                if (Math.abs((Number(dataA[k]) || 0) - (Number(dataB[k]) || 0)) > 0.005) return false;
-            }
-            return true;
+        function updateHistoryBadges(cnt) {
+            const b1 = document.getElementById('historyCountBadge'), b2 = document.getElementById('mobileHistoryBadge'), b3 = document.getElementById('historyModalTotal');
+            if (b1) b1.textContent = cnt; if (b2) b2.textContent = cnt; if (b3) b3.textContent = cnt;
         }
-
-        function recordSnapshotToHistory(isManual = false, summary = []) {
-            const now = new Date();
-            const pad = n => String(n).padStart(2, '0');
-            const dataMap = {};
-            appState.items.forEach(it => { dataMap[it.name] = it.curr; });
-
-            const entry = {
-                id: (isManual ? 'manual_' : 'auto_' + appState.monthPrefix + '_d' + appState.daysPassed + '_') + now.getTime(),
-                timestamp: now.getTime(),
-                dateLabel: `Ngày ${appState.daysPassed}/${appState.daysInMonth} (${pad(now.getHours())}:${pad(now.getMinutes())} - ${pad(now.getDate())}/${pad(now.getMonth() + 1)})`,
-                daysPassed: appState.daysPassed,
-                daysInMonth: appState.daysInMonth,
-                monthPrefix: appState.monthPrefix,
-                totalTarget: appState.totalTarget,
-                currTotalRevenue: appState.currTotalRevenue,
-                changedSummary: summary,
-                data: dataMap
-            };
-
-            const existingList = loadHistory();
-
-            if (!isManual) {
-                if (existingList.length > 0 && isSameDataSnapshot(existingList[0], entry)) {
-                    return null;
-                }
-                const oldSameDayIds = existingList
-                    .filter(x => !String(x.id).startsWith('manual_') && x.daysPassed === appState.daysPassed && x.monthPrefix === appState.monthPrefix)
-                    .map(x => x.id);
-
-                const filteredList = existingList.filter(x => !oldSameDayIds.includes(x.id));
-                saveHistory([entry, ...filteredList]);
-
-                if (appsScriptUrl && oldSameDayIds.length > 0) {
-                    oldSameDayIds.forEach(oldId => {
-                        const sep = appsScriptUrl.includes('?') ? '&' : '?';
-                        fetch(appsScriptUrl + sep + 'action=delete_history&id=' + encodeURIComponent(oldId), { method: 'GET', mode: 'cors', credentials: 'omit' }).catch(() => {});
-                    });
-                }
-            } else {
-                saveHistory([entry, ...existingList]);
-            }
-
-            if (appsScriptUrl) {
-                fetch(appsScriptUrl, {
-                    method: 'POST',
-                    mode: 'cors',
-                    credentials: 'omit',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'save_history', entry })
-                }).catch(() => {});
-            }
-            return entry;
+        function getCompareBaselineMap() {
+            if (currentCompareRef === 'prev') return null;
+            const hist = loadHistory();
+            const found = hist.find(h => h.id === currentCompareRef);
+            return found ? found.data : null;
         }
-
-        function deduplicateHistoryList() {
-            const list = loadHistory();
-            if (list.length === 0) return showToast('Lịch sử đang trống!');
-            const kept = [];
-            const seenDayKeys = new Set();
-            const removedIds = [];
-
-            list.forEach(item => {
-                if (String(item.id).startsWith('manual_')) {
-                    kept.push(item);
-                    return;
-                }
-                const dayKey = `${item.monthPrefix || 'T'}_d${item.daysPassed}`;
-                if (!seenDayKeys.has(dayKey)) {
-                    seenDayKeys.add(dayKey);
-                    kept.push(item);
-                } else {
-                    removedIds.push(item.id);
-                }
+        function renderCompareRefSelect() {
+            const sel = document.getElementById('compareRefSelect');
+            if (!sel) return;
+            const hist = loadHistory();
+            let opts = `<option value="prev" ${currentCompareRef === 'prev' ? 'selected' : ''}>Mốc liền trước</option>`;
+            hist.forEach(h => {
+                opts += `<option value="${h.id}" ${currentCompareRef === h.id ? 'selected' : ''}>${h.dateLabel}</option>`;
             });
-
-            saveHistory(kept);
-            renderHistoryModal();
-            if (appsScriptUrl && removedIds.length > 0) {
-                removedIds.forEach(id => {
-                    const sep = appsScriptUrl.includes('?') ? '&' : '?';
-                    fetch(appsScriptUrl + sep + 'action=delete_history&id=' + encodeURIComponent(id), { method: 'GET', mode: 'cors', credentials: 'omit' }).catch(() => {});
-                });
-            }
-            showToast(removedIds.length > 0 ? `Đã dọn sạch ${removedIds.length} mốc trùng ngày!` : 'Lịch sử đã gọn, không có mốc trùng!');
+            sel.innerHTML = opts;
         }
-
-        async function deleteHistorySnapshot(id) {
-            const next = loadHistory().filter(x => x.id !== id);
-            if (selectedHistoryId === id) selectedHistoryId = next[0] ? next[0].id : null;
-            saveHistory(next);
-            renderHistoryModal();
+        function changeCompareReference(val) { currentCompareRef = val; renderTable(); }
+        function setFilter(f) {
+            currentFilter = f;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const act = btn.getAttribute('data-filter') === f;
+                btn.className = act
+                    ? 'filter-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-navy-800 text-white shadow-sm'
+                    : 'filter-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200';
+            });
             renderTable();
-            if (appsScriptUrl) {
-                const sep = appsScriptUrl.includes('?') ? '&' : '?';
-                fetch(appsScriptUrl + sep + 'action=delete_history&id=' + encodeURIComponent(id), { method: 'GET', mode: 'cors', credentials: 'omit' }).catch(() => {});
-            }
-            showToast('Đã xóa mốc lịch sử!');
         }
+        function clearSearch() { const inp = document.getElementById('searchInput'); if (inp) inp.value = ''; renderTable(); }
+        function setViewMode(m) {
+            viewMode = m;
+            document.getElementById('mobileCardsContainer').classList.toggle('hidden', m !== 'cards');
+            document.getElementById('tableScrollWrapper').classList.toggle('hidden', m !== 'table');
+            renderTable();
+        }
+        function changeTableZoom(delta) {
+            tableZoom = Math.min(140, Math.max(75, tableZoom + delta));
+            document.getElementById('zoomLevelLabel').textContent = tableZoom + '%';
+            document.getElementById('mainDataTable').style.fontSize = (12 * tableZoom / 100) + 'px';
+        }
+        function resetTableZoom() { tableZoom = 100; changeTableZoom(0); }
+        function toggleTableFullscreen() {
+            isFullscreen = !isFullscreen;
+            document.getElementById('tableSection').classList.toggle('table-fullscreen-active', isFullscreen);
+            document.getElementById('fullscreenBtnText').textContent = isFullscreen ? 'Thu Nhỏ' : 'Toàn Màn Hình';
+        }
+        function updateDaysPassed(v) { daysPassed = Math.max(1, Math.min(31, Number(v) || 1)); savePrefs(); renderTable(); }
+        function updateDaysInMonth(v) { daysInMonth = Math.max(28, Math.min(31, Number(v) || 31)); savePrefs(); renderTable(); }
+        function resetToTodayDate() { const now = new Date(); daysPassed = now.getDate(); daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(); savePrefs(); renderTable(); }
+        function updateTotalTarget(v) { totalTarget = Math.max(1, Number(v) || 1848); savePrefs(); renderTable(); }
+        function updateTotalRevenue(v) { prevTotalRevenue = currTotalRevenue; currTotalRevenue = Number(v) || 0; savePrefs(); renderTable(); }
+        function updateInstallmentRate(v) { installmentRate = Number(v) || 0; savePrefs(); renderTable(); }
+        function updateCompleted100Manual(v) { completed100Manual = v === '' ? null : Number(v); savePrefs(); renderTable(); }
+        function updateCategoryCurr(idx, val) {
+            if (!categories[idx]) return;
+            categories[idx].prev = categories[idx].curr;
+            categories[idx].curr = Number(val) || 0;
+            savePrefs(); renderTable();
+        }
+        function toggleShiftDone(idx) {
+            if (!categories[idx]) return;
+            categories[idx].shiftDone = !categories[idx].shiftDone;
+            savePrefs(); renderTable();
+        }
+        function resetShiftChecks() { categories.forEach(c => c.shiftDone = false); savePrefs(); renderTable(); showDosoToast('Đã xóa dấu tick ca!'); }
 
-        function mergeCloudHistoryIntoLocal(cloudList) {
-            if (!Array.isArray(cloudList)) return;
-            const map = new Map();
-            loadHistory().forEach(x => map.set(x.id, x));
-            cloudList.forEach(x => { if (x && x.id && x.data) map.set(x.id, x); });
-            saveHistory(Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)));
-        }
-        async function pullHistoryFromDrive() { await syncFromGoogleDrive(false); renderHistoryModal(); }
-        async function pushAllLocalHistoryToCloud() {
-            const list = loadHistory(); if (!list.length || !appsScriptUrl) return;
-            await fetch(appsScriptUrl, { method: 'POST', mode: 'cors', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ entries: list }) }).catch(() => {});
-            showToast("Đã đẩy lịch sử lên tab APP_HISTORY_LOG!");
-        }
+        function computeMetrics() {
+            const dLeft = Math.max(1, daysInMonth - daysPassed);
+            const baseMap = getCompareBaselineMap();
+            let comp100Auto = 0, actual100Count = 0, changedCount = 0, pendingCount = 0;
 
-        function resolveCompareBaseline() {
-            const list = loadHistory();
-            if (!list.length) return null;
-            if (compareRefId !== 'auto') return list.find(x => x.id === compareRefId) || null;
-            const prevDaySnap = list.find(x => x.daysPassed < appState.daysPassed);
-            if (prevDaySnap) return prevDaySnap;
-            if (list.length >= 2) return list[1];
-            return null;
-        }
-        function changeCompareReference(v) { compareRefId = v; savePrefs(); renderTable(); }
-        function calcItemMetrics(item, base) {
-            const dP = Math.max(1, appState.daysPassed), dM = Math.max(28, appState.daysInMonth), dL = Math.max(1, dM - dP);
-            let refVal = typeof item.prev === 'number' ? item.prev : 0;
-            if (base && base.data) {
-                if (typeof base.data[item.name] === 'number') {
-                    refVal = base.data[item.name];
-                } else {
-                    const tn = normalizeText(item.name);
-                    for (const [k, v] of Object.entries(base.data)) {
-                        if (normalizeText(k) === tn && typeof v === 'number') {
-                            refVal = v;
-                            break;
+            const enriched = categories.map((c, idx) => {
+                const tg = Number(c.target || 0);
+                const cur = Number(c.curr || 0);
+                const baseVal = (baseMap && baseMap[c.name] !== undefined) ? Number(baseMap[c.name]) : Number(c.prev ?? cur);
+                const delta = Number((cur - baseVal).toFixed(2));
+                const actPct = tg > 0 ? (cur / tg) * 100 : (cur > 0 ? 100 : 0);
+                const projVal = (cur / Math.max(1, daysPassed)) * daysInMonth;
+                const projPct = tg > 0 ? Math.round((projVal / tg) * 100) : (cur > 0 ? 100 : 0);
+                const rem = Math.max(0, Number((tg - cur).toFixed(c.unit === 'SL' ? 0 : 2)));
+                const dailyNeed = rem > 0 ? (c.unit === 'SL' ? Number((rem / dLeft).toFixed(2)) : Number((rem / dLeft).toFixed(2))) : 0;
+
+                if (tg > 0 && (cur >= tg || projVal >= tg)) comp100Auto++;
+                if (tg > 0 && cur >= tg) actual100Count++;
+                if (Math.abs(delta) > 0.001) changedCount++;
+                if (!c.shiftDone) pendingCount++;
+
+                let rank = 1, totalPeers = teamRankingData.length || 1, needToNextRank = 0, nextPeerName = '', topPeerVal = cur;
+                if (teamRankingData.length > 0) {
+                    const peers = teamRankingData.map(p => ({
+                        id: p.id, name: p.name,
+                        val: (p.id === '168806') ? cur : Number((p.categories && p.categories[c.name]) || 0)
+                    })).sort((a, b) => b.val - a.val);
+                    topPeerVal = peers[0]?.val || cur;
+                    const myIdx = peers.findIndex(p => p.id === '168806');
+                    if (myIdx !== -1) {
+                        rank = myIdx + 1;
+                        if (myIdx > 0) {
+                            nextPeerName = peers[myIdx - 1].name;
+                            needToNextRank = Number(Math.max(0.01, peers[myIdx - 1].val - cur + (c.unit === 'SL' ? 1 : 0.01)).toFixed(2));
                         }
                     }
                 }
-            }
-            const delta = Number((item.curr - refVal).toFixed(2));
-            const remaining = Math.max(0, Number((item.target - item.curr).toFixed(2)));
-            const dailyNeed = remaining > 0 ? remaining / dL : 0;
-            const projPct = item.target > 0 ? (((item.curr / dP) * dM) / item.target) * 100 : (item.curr > 0 ? 100 : 0);
-            return { refVal, delta, remaining, dailyNeed, projPct };
-        }
 
-        function updateFilterButtonsUI(counts) {
-            document.querySelectorAll('#filterTabs .filter-btn').forEach(btn => {
-                const f = btn.getAttribute('data-filter');
-                if (f === 'all') btn.textContent = `Tất cả (${counts.all})`;
-                else if (f === 'changed') btn.textContent = `Thay đổi (${counts.changed})`;
-                else if (f === 'actual100') btn.textContent = `LK Đạt ≥100% (${counts.actual100})`;
-                else if (f === 'shift_pending') btn.textContent = `Chưa xong ca (${counts.shift_pending})`;
-
-                const isActive = (f === currentFilter);
-                btn.className = 'filter-btn shrink-0 px-3 py-1.5 rounded-xl text-xs ' + (isActive
-                    ? 'font-bold bg-navy-800 text-white shadow-sm ring-2 ring-sky-400/50'
-                    : (f === 'changed' ? 'font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : (f === 'actual100' ? 'font-semibold bg-sky-50 text-sky-800 border border-sky-200'
-                    : (f === 'shift_pending' ? 'font-semibold bg-amber-50 text-amber-800 border border-amber-200'
-                    : 'font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700'))));
+                return { ...c, idx, short: cleanShortName(c.name), baseVal, delta, actPct, projPct, remaining: rem, dailyNeed, rank, totalPeers, needToNextRank, nextPeerName, topPeerVal };
             });
+
+            return { enriched, dLeft, comp100Auto, actual100Count, changedCount, pendingCount };
         }
 
         function renderTable() {
-            const dP = Math.max(1, appState.daysPassed), dM = Math.max(28, appState.daysInMonth), dL = Math.max(0, dM - dP);
-            document.getElementById('badgeDate').textContent = 'Ngày ' + dP + '/' + dM + ' • Còn ' + dL + ' ngày';
-            document.getElementById('daysLeftPill').textContent = 'Còn ' + dL + ' ngày';
-            document.getElementById('daysPassedInput').value = dP; document.getElementById('daysInMonthInput').value = dM;
-            document.getElementById('totalTargetInput').value = Number(appState.totalTarget).toFixed(2);
-            document.getElementById('totalRevenueInput').value = Number(appState.currTotalRevenue).toFixed(2);
+            const { enriched, dLeft, comp100Auto, actual100Count, changedCount, pendingCount } = computeMetrics();
+            document.getElementById('daysPassedInput').value = daysPassed;
+            document.getElementById('daysInMonthInput').value = daysInMonth;
+            document.getElementById('totalTargetInput').value = totalTarget.toFixed(2);
+            document.getElementById('totalRevenueInput').value = currTotalRevenue.toFixed(2);
+            document.getElementById('installmentRateInput').value = installmentRate.toFixed(2);
 
-            const base = resolveCompareBaseline();
-            const refRev = (base && typeof base.currTotalRevenue === 'number') ? base.currTotalRevenue : (appState.prevTotalRevenue || 0);
-            const revDelta = Number(((appState.currTotalRevenue || 0) - refRev).toFixed(2));
+            document.getElementById('badgeDate').textContent = `Ngày ${daysPassed}/${daysInMonth} • Còn ${dLeft} ngày`;
+            document.getElementById('daysLeftPill').textContent = `Còn ${dLeft} ngày`;
+            document.getElementById('kpiTargetSub').textContent = `${fmtVal(totalTarget, 'Tr.đ')} triệu đồng`;
+
+            const revDelta = Number((currTotalRevenue - prevTotalRevenue).toFixed(2));
             const revDeltaEl = document.getElementById('kpiRevDelta');
-            if (revDeltaEl) {
-                const refLabelShort = base ? ('Ngày ' + base.daysPassed) : 'lần trước';
-                if (revDelta > 0) {
-                    revDeltaEl.textContent = '▲ +' + formatNum(revDelta) + ' tr (vs ' + refLabelShort + ')';
-                    revDeltaEl.className = 'text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 truncate';
-                } else if (revDelta < 0) {
-                    revDeltaEl.textContent = '▼ ' + formatNum(revDelta) + ' tr (vs ' + refLabelShort + ')';
-                    revDeltaEl.className = 'text-[11px] font-extrabold text-rose-600 dark:text-rose-400 mt-0.5 truncate';
-                } else {
-                    revDeltaEl.textContent = '0,00 tr (Chưa đổi vs ' + refLabelShort + ')';
-                    revDeltaEl.className = 'text-[11px] font-semibold text-slate-400 mt-0.5 truncate';
-                }
-            }
+            revDeltaEl.textContent = `${revDelta >= 0 ? '▲ +' : '▼ '}${fmtVal(revDelta, 'Tr.đ')} tr vs Mốc trước`;
+            revDeltaEl.className = `text-[11px] font-extrabold mt-0.5 truncate ${revDelta > 0 ? 'text-emerald-600' : (revDelta < 0 ? 'text-rose-600' : 'text-slate-400')}`;
 
-            const remRev = Math.max(0, appState.totalTarget - appState.currTotalRevenue);
-            document.getElementById('kpiDailyNeed').textContent = formatNum(remRev / Math.max(1, dL));
-            document.getElementById('kpiRemainingTotal').textContent = 'Thiếu: ' + formatNum(remRev) + ' tr';
-            const actPct = appState.totalTarget > 0 ? (appState.currTotalRevenue / appState.totalTarget) * 100 : 0;
-            const projPct = (actPct / dP) * dM;
-            document.getElementById('kpiProjectedPct').textContent = projPct.toFixed(1).replace('.', ',') + '%';
-            document.getElementById('kpiActualPct').textContent = '(' + actPct.toFixed(1).replace('.', ',') + '%)';
-            document.getElementById('kpiProgressBar').style.width = Math.min(100, projPct) + '%';
+            const remRev = Math.max(0, Number((totalTarget - currTotalRevenue).toFixed(2)));
+            document.getElementById('kpiDailyNeed').textContent = fmtVal(remRev / dLeft, 'Tr.đ');
+            document.getElementById('kpiRemainingTotal').textContent = `Thiếu: ${fmtVal(remRev, 'Tr.đ')} tr`;
 
-            const revR = calcRevenueRankInfo();
-            document.getElementById('kpiRevRankNote').textContent = revR.rank === 1 ? '🥇 Top 1/' + revR.total + ' Doanh thu QĐ!' : '🏆 Hạng #' + revR.rank + '/' + revR.total + ' • Thêm +' + formatNum(revR.needToNext) + ' tr vượt ' + shortEmpName(revR.nextPeer.name);
-            document.getElementById('installmentRateInput').value = Number(appState.myInstallmentRate || 0).toFixed(2);
-            const instR = calcInstallmentRankInfo();
-            document.getElementById('kpiInstallmentRankBadge').textContent = '#' + instR.rank + '/' + instR.total;
-            document.getElementById('kpiInstallmentRankNote').textContent = instR.rank === 1 ? '🥇 Top 1 Trả chậm!' : '💳 Tăng +' + instR.needToNext.toFixed(2) + '% vượt ' + shortEmpName(instR.nextPeer.name);
-            const compR = calcCompleted100RankInfo();
-            document.getElementById('kpiCompleted100Input').value = compR.myCnt;
-            document.getElementById('kpiCompleted100RankBadge').textContent = '#' + compR.rank + '/' + compR.total;
-            document.getElementById('kpiCompleted100RankNote').textContent = compR.rank === 1 ? '🥇 Top 1 ngành ≥100%!' : '🎯 Thêm +' + compR.needToNext + ' ngành vượt ' + shortEmpName(compR.nextPeer.name);
+            const actRevPct = totalTarget > 0 ? (currTotalRevenue / totalTarget) * 100 : 0;
+            const projRevPct = totalTarget > 0 ? ((currTotalRevenue / Math.max(1, daysPassed)) * daysInMonth / totalTarget) * 100 : 0;
+            document.getElementById('kpiProjectedPct').textContent = projRevPct.toFixed(1).replace('.', ',') + '%';
+            document.getElementById('kpiActualPct').textContent = `(${actRevPct.toFixed(1).replace('.', ',')}%)`;
+            document.getElementById('kpiProgressBar').style.width = Math.min(100, Math.round(projRevPct)) + '%';
 
-            const sel = document.getElementById('compareRefSelect');
-            if (sel) sel.innerHTML = '<option value="auto">Tự động (Mốc trước liền kề)</option>' + loadHistory().map(h => '<option value="' + escapeHtml(h.id) + '" ' + (compareRefId === h.id ? 'selected' : '') + '>' + escapeHtml(h.dateLabel) + ' — ' + formatNum(h.currTotalRevenue) + 'tr</option>').join('');
+            const finalComp100 = completed100Manual !== null ? completed100Manual : comp100Auto;
+            document.getElementById('kpiCompleted100Input').value = finalComp100;
+            document.getElementById('kpiCompleted100Total').textContent = `/ ${categories.length} ngành`;
+            document.getElementById('kpiChangedCount').textContent = changedCount;
+            document.getElementById('kpiTotalCategoriesLabel').textContent = `/ ${categories.length} nhóm`;
 
-            const compareHintEl = document.getElementById('compareRefHint');
-            if (compareHintEl) {
-                compareHintEl.textContent = base ? ('Đang đối chiếu với: ' + base.dateLabel) : 'Đang đối chiếu với lần đồng bộ trước';
-            }
-
-            const searchEl = document.getElementById('searchInput');
-            const clearBtn = document.getElementById('clearSearchBtn');
-            if (clearBtn && searchEl) clearBtn.classList.toggle('hidden', !searchEl.value);
-
-            const q = normalizeText(searchEl ? searchEl.value : '');
-            const sortBy = document.getElementById('sortSelect').value;
-            const checkedSet = new Set(appState.shiftCheckedNames || []);
-            let changedCnt = 0, upCnt = 0, downCnt = 0, actual100Cnt = 0, pendingShiftCnt = 0;
-            const moverList = [];
-
-            appState.items.forEach(it => {
-                const m = calcItemMetrics(it, base);
-                if (m.delta !== 0) {
-                    changedCnt++;
-                    if (m.delta > 0) upCnt++; else downCnt++;
-                    moverList.push({ it, delta: m.delta });
-                }
-                if (it.target > 0 && it.curr >= it.target) actual100Cnt++;
-                if (!checkedSet.has(it.name) && m.remaining > 0) pendingShiftCnt++;
+            const fBtns = document.querySelectorAll('.filter-btn');
+            fBtns.forEach(b => {
+                const ft = b.getAttribute('data-filter');
+                if (ft === 'all') b.textContent = `Tất cả (${categories.length})`;
+                if (ft === 'changed') b.textContent = `Thay đổi (${changedCount})`;
+                if (ft === 'actual100') b.textContent = `LK Đạt ≥100% (${actual100Count})`;
+                if (ft === 'shift_pending') b.textContent = `Chưa xong ca (${pendingCount})`;
             });
 
-            document.getElementById('kpiChangedCount').textContent = changedCnt;
-            document.getElementById('kpiTotalCategoriesLabel').textContent = '/ ' + appState.items.length + ' nhóm';
-            document.getElementById('kpiCompleted100Total').textContent = '/ ' + appState.items.length + ' ngành';
-            const changedSubEl = document.getElementById('kpiChangedSubNote');
-            if (changedSubEl) {
-                if (changedCnt === 0) changedSubEl.textContent = 'Chưa có ngành nhảy số';
-                else changedSubEl.textContent = `▲ ${upCnt} tăng${downCnt > 0 ? ' • ▼ ' + downCnt + ' giảm' : ''} (Chạm lọc)`;
-            }
+            renderCompareRefSelect();
+            const moversBox = document.getElementById('moversChips');
+            const movers = enriched.filter(c => Math.abs(c.delta) > 0.001).sort((a, b) => b.delta - a.delta);
+            moversBox.innerHTML = movers.length === 0
+                ? `<span class="text-xs text-slate-400 italic">Chưa có ngành hàng nào thay đổi số so với mốc đối chiếu.</span>`
+                : movers.map(m => `<span class="shrink-0 px-2.5 py-1 rounded-xl text-xs font-extrabold border ${m.delta > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}">${m.short}: ${m.delta > 0 ? '▲ +' : '▼ '}${fmtVal(m.delta, m.unit)}</span>`).join('');
 
-            updateFilterButtonsUI({
-                all: appState.items.length,
-                changed: changedCnt,
-                actual100: actual100Cnt,
-                shift_pending: pendingShiftCnt
+            const q = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+            document.getElementById('clearSearchBtn')?.classList.toggle('hidden', !q);
+            const sortBy = document.getElementById('sortSelect')?.value || 'pct_desc';
+
+            let list = enriched.filter(c => {
+                if (q && !c.name.toLowerCase().includes(q) && !String(c.idx + 1).includes(q)) return false;
+                if (currentFilter === 'changed') return Math.abs(c.delta) > 0.001;
+                if (currentFilter === 'actual100') return c.target > 0 && c.curr >= c.target;
+                if (currentFilter === 'shift_pending') return !c.shiftDone;
+                if (currentFilter === 'safe') return c.projPct >= 100;
+                if (currentFilter === 'near') return c.projPct >= 50 && c.projPct < 100;
+                if (currentFilter === 'hard') return c.projPct < 50;
+                return true;
             });
 
-            const moversChipsEl = document.getElementById('moversChips');
-            if (moversChipsEl) {
-                if (moverList.length === 0) {
-                    moversChipsEl.innerHTML = '<span class="text-xs text-slate-400 italic">Chưa có ngành nào nhảy số so với mốc đối chiếu.</span>';
-                } else {
-                    moversChipsEl.innerHTML = moverList.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).map(({ it, delta }) => {
-                        const isUp = delta > 0;
-                        const chipCls = isUp
-                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200'
-                            : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200';
-                        return '<button type="button" onclick="tapFeedback();setFilter(\'changed\')" class="shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold border ' + chipCls + '">' +
-                            escapeHtml(it.short) + ' ' + (isUp ? '▲ +' : '▼ ') + formatNum(delta, it.unit) +
-                        '</button>';
-                    }).join('');
-                }
-            }
+            list.sort((a, b) => {
+                if (sortBy === 'pct_desc') return b.projPct - a.projPct || b.actPct - a.actPct;
+                if (sortBy === 'delta_desc') return b.delta - a.delta;
+                if (sortBy === 'need_desc') return b.dailyNeed - a.dailyNeed;
+                return a.idx - b.idx;
+            });
 
-            const enriched = appState.items.map(it => ({ it, m: calcItemMetrics(it, base), r: calcCategoryRankInfo(it), done: checkedSet.has(it.name) }))
-                .filter(({ it, m, done }) => {
-                    if (currentFilter === 'changed' && m.delta === 0) return false;
-                    if (currentFilter === 'actual100' && !(it.target > 0 && it.curr >= it.target)) return false;
-                    if (currentFilter === 'shift_pending' && (done || m.remaining <= 0)) return false;
-                    if (currentFilter === 'safe' && m.projPct < 100) return false;
-                    if (currentFilter === 'near' && (m.projPct < 50 || m.projPct >= 100)) return false;
-                    if (currentFilter === 'hard' && m.projPct >= 50) return false;
-                    if (q && !normalizeText(it.stt + ' ' + it.name + ' ' + it.short + ' ' + it.note).includes(q)) return false;
-                    return true;
-                })
-                .sort((a, b) => sortBy === 'pct_desc' ? b.m.projPct - a.m.projPct : (sortBy === 'delta_desc' ? b.m.delta - a.m.delta : (sortBy === 'need_desc' ? b.m.dailyNeed - a.m.dailyNeed : a.it.stt - b.it.stt)));
+            const cardsEl = document.getElementById('mobileCardsContainer');
+            const tbodyEl = document.getElementById('tableBody');
 
-            document.getElementById('mobileCardsContainer').innerHTML = enriched.map(({ it, m, r, done }) => {
-                const rankTxt = r.rank === 1 ? '🥇 Top 1/' + r.total : 'Hạng #' + r.rank + '/' + r.total + ' (+' + formatNum(r.needToNext, it.unit) + ' vượt ' + shortEmpName(r.nextPeer.name) + ')';
-                const deltaBadge = m.delta !== 0
-                    ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ' + (m.delta > 0 ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white') + '">' + (m.delta > 0 ? '▲ +' : '▼ ') + formatNum(m.delta, it.unit) + '</span>'
+            cardsEl.innerHTML = list.map(c => {
+                const pctColor = c.projPct >= 100 ? 'text-emerald-600' : (c.projPct >= 65 ? 'text-amber-600' : 'text-rose-600');
+                const deltaBadge = Math.abs(c.delta) > 0.001
+                    ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${c.delta > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${c.delta > 0 ? '▲ +' : '▼ '}${fmtVal(c.delta, c.unit)}</span>`
                     : '';
-                const cardBorderCls = m.delta > 0
-                    ? 'border-emerald-300 bg-emerald-50/40 dark:bg-emerald-950/20'
-                    : (m.delta < 0 ? 'border-rose-300 bg-rose-50/40 dark:bg-rose-950/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900');
-
-                return '<div data-item-stt="' + it.stt + '" class="rounded-2xl p-3 border transition-all ' + cardBorderCls + ' ' + (done ? 'opacity-60' : '') + '">' +
-                    '<div class="flex justify-between items-start gap-2"><div class="flex gap-2 min-w-0"><input type="checkbox" ' + (done ? 'checked' : '') + ' onchange="tapFeedback();toggleShiftCheck(' + it.stt + ')" class="mt-1"><div class="min-w-0"><div class="font-bold truncate">#' + it.stt + ' ' + escapeHtml(it.short) + '</div><div class="text-[10px] text-slate-400 truncate">' + escapeHtml(it.name) + '</div></div></div><div class="flex items-center gap-1 shrink-0">' + deltaBadge + '<span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-slate-100 dark:bg-slate-800">' + Math.round(m.projPct) + '%</span></div></div>' +
-                    '<div class="mt-2 grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-950 p-2 rounded-xl text-xs"><div><div class="text-[10px] text-slate-400">Mục tiêu</div><div class="font-bold">' + formatNum(it.target, it.unit) + '</div></div><div><div class="text-[10px] text-slate-400">Cần/ngày</div><div class="font-bold text-rose-600">' + (m.remaining > 0 ? formatNum(m.dailyNeed, it.unit) : 'Đạt') + '</div></div><div class="text-right"><div class="text-[10px] text-blue-600">Lũy kế ✎</div><input type="text" value="' + (it.unit === 'SL' ? Math.round(it.curr) : Number(it.curr).toFixed(2)) + '" onchange="updateItemCurr(' + it.stt + ',this.value)" class="w-16 text-right font-extrabold border rounded px-1"></div></div>' +
-                    '<div class="mt-1.5 text-[10px] text-indigo-700 dark:text-indigo-300 font-semibold">' + rankTxt + '</div></div>';
+                return `<div class="p-3 rounded-2xl border ${Math.abs(c.delta) > 0.001 ? 'row-changed border-emerald-300' : 'bg-slate-50/70 dark:bg-slate-950 border-slate-200/80 dark:border-slate-800'} space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <input type="checkbox" ${c.shiftDone ? 'checked' : ''} onchange="toggleShiftDone(${c.idx})" class="w-4 h-4 rounded accent-emerald-600">
+                            <div class="font-bold text-xs truncate ${c.shiftDone ? 'line-through text-slate-400' : ''}">${c.idx + 1}. ${c.short}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">${deltaBadge}<span class="text-xs font-extrabold ${pctColor}">DK ${c.projPct}%</span></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 text-[11px] bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <div><span class="text-slate-400 block text-[9px]">Lũy kế / TG</span><span class="font-extrabold">${fmtVal(c.curr, c.unit)}</span> / ${fmtVal(c.target, c.unit)}</div>
+                        <div><span class="text-slate-400 block text-[9px]">Còn thiếu</span><span class="font-bold text-rose-600">${fmtVal(c.remaining, c.unit)}</span></div>
+                        <div class="text-right"><span class="text-slate-400 block text-[9px]">Cần/ngày</span><span class="font-extrabold text-indigo-600">${fmtVal(c.dailyNeed, c.unit)}</span></div>
+                    </div>
+                </div>`;
             }).join('');
 
-            document.getElementById('tableBody').innerHTML = enriched.map(({ it, m, r, done }) => {
-                const rankSub = r.rank === 1 ? '🥇 Top 1/' + r.total : '#' + r.rank + '/' + r.total + ' (+' + formatNum(r.needToNext, it.unit) + ' vượt ' + shortEmpName(r.nextPeer.name) + ')';
-                const deltaColor = m.delta > 0 ? 'text-emerald-600' : (m.delta < 0 ? 'text-rose-600' : 'text-slate-400');
-                return '<tr class="' + (m.delta > 0 ? 'row-changed' : '') + '"><td class="p-2 text-center"><input type="checkbox" ' + (done ? 'checked' : '') + ' onchange="tapFeedback();toggleShiftCheck(' + it.stt + ')"></td><td class="sticky-col-name bg-white dark:bg-slate-900 p-2.5 font-bold">' + it.stt + '. ' + escapeHtml(it.short) + '</td><td class="p-2 text-center">' + it.unit + '</td><td class="p-2.5 text-right">' + formatNum(it.target, it.unit) + '</td><td class="p-2.5 text-right text-slate-400">' + formatNum(m.refVal, it.unit) + '</td><td class="p-2.5 text-right"><input type="text" value="' + (it.unit === 'SL' ? Math.round(it.curr) : Number(it.curr).toFixed(2)) + '" onchange="updateItemCurr(' + it.stt + ',this.value)" class="w-20 text-right font-extrabold border rounded px-1.5 py-0.5"><div class="text-[10px] text-indigo-600">' + rankSub + '</div></td><td class="p-2.5 text-right font-extrabold ' + deltaColor + '">' + (m.delta !== 0 ? (m.delta > 0 ? '▲ +' : '▼ ') + formatNum(m.delta, it.unit) : '—') + '</td><td class="p-2.5 text-right">' + formatNum(m.remaining, it.unit) + '</td><td class="p-2.5 text-right font-bold text-rose-600">' + (m.remaining > 0 ? formatNum(m.dailyNeed, it.unit) : '✓') + '</td><td class="p-2.5 text-center font-bold">' + Math.round(m.projPct) + '%</td><td class="p-2.5 text-[11px] text-slate-500">' + escapeHtml(it.note) + '</td></tr>';
+            tbodyEl.innerHTML = list.map(c => {
+                const deltaTxt = Math.abs(c.delta) > 0.001 ? `<span class="font-extrabold ${c.delta > 0 ? 'text-emerald-600' : 'text-rose-600'}">${c.delta > 0 ? '+' : ''}${fmtVal(c.delta, c.unit)}</span>` : '<span class="text-slate-400">0</span>';
+                return `<tr class="${Math.abs(c.delta) > 0.001 ? 'row-changed' : ''}">
+                    <td class="py-2 px-2 text-center"><input type="checkbox" ${c.shiftDone ? 'checked' : ''} onchange="toggleShiftDone(${c.idx})"></td>
+                    <td class="sticky-col-name bg-white dark:bg-slate-900 py-2 px-3 font-bold">${c.idx + 1}. ${c.short}</td>
+                    <td class="py-2 px-2 text-center text-slate-500">${c.unit}</td>
+                    <td class="py-2 px-3 text-right font-semibold">${fmtVal(c.target, c.unit)}</td>
+                    <td class="py-2 px-3 text-right text-slate-500">${fmtVal(c.baseVal, c.unit)}</td>
+                    <td class="py-2 px-3 text-right"><input type="number" step="0.01" value="${c.curr}" onchange="updateCategoryCurr(${c.idx}, this.value)" class="w-20 text-right font-extrabold bg-sky-50 dark:bg-slate-800 border rounded px-1.5 py-0.5"></td>
+                    <td class="py-2 px-3 text-right">${deltaTxt}</td>
+                    <td class="py-2 px-3 text-right font-semibold text-rose-600">${fmtVal(c.remaining, c.unit)}</td>
+                    <td class="py-2 px-3 text-right font-bold text-indigo-600">${fmtVal(c.dailyNeed, c.unit)}</td>
+                    <td class="py-2 px-3 text-center font-extrabold ${c.projPct >= 100 ? 'text-emerald-600' : 'text-amber-600'}">${c.projPct}%</td>
+                    <td class="py-2 px-3 text-[11px] text-slate-500">Hạng #${c.rank}/${c.totalPeers}</td>
+                </tr>`;
             }).join('');
 
-            const done = [], near = [], push = [], hard = [];
-            appState.items.forEach(it => {
-                const m = calcItemMetrics(it, base);
-                const c = '<span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border text-[11px] font-semibold">' + escapeHtml(it.short) + ' (' + Math.round(m.projPct) + '%)</span>';
-                if (m.projPct >= 100) done.push(c); else if (m.projPct >= 70) near.push(c); else if (m.projPct >= 40) push.push(c); else hard.push(c);
-            });
-            document.getElementById('tierDoneCount').textContent = done.length; document.getElementById('tierDoneList').innerHTML = done.join('');
-            document.getElementById('tierNearCount').textContent = near.length; document.getElementById('tierNearList').innerHTML = near.join('');
-            document.getElementById('tierPushCount').textContent = push.length; document.getElementById('tierPushList').innerHTML = push.join('');
-            document.getElementById('tierHardCount').textContent = hard.length; document.getElementById('tierHardList').innerHTML = hard.join('');
+            const tDone = enriched.filter(c => c.target > 0 && c.curr >= c.target);
+            const tNear = enriched.filter(c => c.curr < c.target && c.projPct >= 75);
+            const tPush = enriched.filter(c => c.curr < c.target && c.projPct >= 40 && c.projPct < 75);
+            const tHard = enriched.filter(c => c.curr < c.target && c.projPct < 40);
+            document.getElementById('tierDoneCount').textContent = tDone.length;
+            document.getElementById('tierDoneList').innerHTML = tDone.map(c => `<span class="px-2 py-0.5 bg-white dark:bg-slate-900 rounded border text-[11px] font-bold">${c.short}</span>`).join('');
+            document.getElementById('tierNearCount').textContent = tNear.length;
+            document.getElementById('tierNearList').innerHTML = tNear.map(c => `<span class="px-2 py-0.5 bg-white dark:bg-slate-900 rounded border text-[11px] font-bold">${c.short} (${c.projPct}%)</span>`).join('');
+            document.getElementById('tierPushCount').textContent = tPush.length;
+            document.getElementById('tierPushList').innerHTML = tPush.map(c => `<span class="px-2 py-0.5 bg-white dark:bg-slate-900 rounded border text-[11px] font-bold">${c.short} (${c.projPct}%)</span>`).join('');
+            document.getElementById('tierHardCount').textContent = tHard.length;
+            document.getElementById('tierHardList').innerHTML = tHard.map(c => `<span class="px-2 py-0.5 bg-white dark:bg-slate-900 rounded border text-[11px] font-bold">${c.short} (${c.projPct}%)</span>`).join('');
 
-            renderTeamComparisonSection();
+            renderTeamComparison();
+        }
+
+        function renderTeamComparison() {
+            const badge = document.getElementById('teamDataSourceBadge');
+            if (!teamRankingData || teamRankingData.length === 0) {
+                if (badge) badge.textContent = 'Chưa có dữ liệu team (bấm Đồng Bộ)';
+                return;
+            }
+            if (badge) badge.textContent = `${teamRankingData.length} Nhân viên`;
+
+            const revSorted = [...teamRankingData].map(m => m.id === '168806' ? { ...m, revenue: currTotalRevenue, target: totalTarget } : m).sort((a, b) => (b.revenue || 0) - (a.revenue || 0));
+            const myRevIdx = revSorted.findIndex(m => m.id === '168806');
+            if (myRevIdx !== -1) {
+                const needNext = myRevIdx > 0 ? Math.max(0.01, revSorted[myRevIdx - 1].revenue - currTotalRevenue + 0.01) : 0;
+                document.getElementById('kpiRevRankNote').textContent = myRevIdx === 0 ? `🏆 Top 1/${revSorted.length} Doanh thu ST` : `🏆 Hạng #${myRevIdx + 1}/${revSorted.length} • Cách #${myRevIdx}: ${fmtVal(needNext, 'Tr.đ')} tr`;
+            }
+            document.getElementById('teamRevBody').innerHTML = revSorted.map((m, i) => {
+                const isMe = m.id === '168806';
+                const pct = m.target > 0 ? Math.round((m.revenue / m.target) * 100) : 0;
+                return `<tr class="${isMe ? 'bg-indigo-50/80 dark:bg-indigo-950/60 font-extrabold' : ''}">
+                    <td class="py-2 px-2.5 text-center">#${i + 1}</td>
+                    <td class="py-2 px-3">${m.name}</td>
+                    <td class="py-2 px-3 text-right">${fmtVal(m.revenue, 'Tr.đ')} tr</td>
+                    <td class="py-2 px-3 text-right hidden sm:table-cell">${fmtVal(m.target, 'Tr.đ')} tr</td>
+                    <td class="py-2 px-2.5 text-center">${pct}%</td>
+                    <td class="py-2 px-3 text-right text-slate-500">${i === 0 ? 'Top 1' : '-' + fmtVal(revSorted[0].revenue - m.revenue, 'Tr.đ')}</td>
+                </tr>`;
+            }).join('');
+
+            const instSorted = [...teamRankingData].map(m => m.id === '168806' ? { ...m, installmentRate } : m).sort((a, b) => (b.installmentRate || 0) - (a.installmentRate || 0));
+            const myInstIdx = instSorted.findIndex(m => m.id === '168806');
+            if (myInstIdx !== -1) {
+                document.getElementById('kpiInstallmentRankBadge').textContent = `#${myInstIdx + 1}/${instSorted.length}`;
+                document.getElementById('kpiInstallmentRankNote').textContent = myInstIdx === 0 ? `💳 Top 1 Trả chậm ST` : `💳 Hạng #${myInstIdx + 1}/${instSorted.length} • Cách #${myInstIdx}: ${(instSorted[myInstIdx - 1].installmentRate - installmentRate).toFixed(2)}%`;
+            }
+            document.getElementById('teamInstBody').innerHTML = instSorted.map((m, i) => `<tr class="${m.id === '168806' ? 'bg-purple-50/80 dark:bg-purple-950/60 font-extrabold' : ''}">
+                <td class="py-2 px-2.5 text-center">#${i + 1}</td>
+                <td class="py-2 px-3">${m.name}</td>
+                <td class="py-2 px-3 text-right">${Number(m.installmentRate || 0).toFixed(2)}%</td>
+                <td class="py-2 px-3 text-right hidden sm:table-cell">${fmtVal(m.installmentAmount || 0, 'Tr.đ')} tr</td>
+                <td class="py-2 px-3 text-right">${i === 0 ? 'Top 1' : '-' + (instSorted[0].installmentRate - m.installmentRate).toFixed(2) + '%'}</td>
+            </tr>`).join('');
+
+            const c100Sorted = [...teamRankingData].sort((a, b) => (b.completed100 || 0) - (a.completed100 || 0));
+            const myC100Idx = c100Sorted.findIndex(m => m.id === '168806');
+            if (myC100Idx !== -1) {
+                document.getElementById('kpiCompleted100RankBadge').textContent = `#${myC100Idx + 1}/${c100Sorted.length}`;
+                document.getElementById('kpiCompleted100RankNote').textContent = `🎯 Hạng #${myC100Idx + 1}/${c100Sorted.length} toàn ST`;
+            }
+            document.getElementById('teamComp100Body').innerHTML = c100Sorted.map((m, i) => `<tr class="${m.id === '168806' ? 'bg-sky-50/80 dark:bg-sky-950/60 font-extrabold' : ''}">
+                <td class="py-2 px-2.5 text-center">#${i + 1}</td>
+                <td class="py-2 px-3">${m.name}</td>
+                <td class="py-2 px-3 text-center">${m.completed100 || 0}</td>
+                <td class="py-2 px-3 text-center hidden sm:table-cell">${categories.length > 0 ? Math.round(((m.completed100 || 0) / categories.length) * 100) : 0}%</td>
+                <td class="py-2 px-3 text-right">${i === 0 ? 'Top 1' : '-' + ((c100Sorted[0].completed100 || 0) - (m.completed100 || 0))}</td>
+            </tr>`).join('');
         }
 
         function setTeamTab(tab) {
-            activeTeamTab = tab;
-            const tabBtns = [
-                { key: 'revenue', id: 'teamTabRevBtn', panel: 'teamRevPanel' },
-                { key: 'installment', id: 'teamTabInstBtn', panel: 'teamInstPanel' },
-                { key: 'completed100', id: 'teamTabComp100Btn', panel: 'teamComp100Panel' },
-                { key: 'categories', id: 'teamTabCatBtn', panel: 'teamCatPanel' }
-            ];
-            tabBtns.forEach(item => {
-                const isAct = item.key === tab;
-                document.getElementById(item.panel)?.classList.toggle('hidden', !isAct);
-                const btn = document.getElementById(item.id);
-                if (btn) {
-                    btn.className = isAct
-                        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-navy-800 text-white shadow-xs'
-                        : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300';
-                }
+            ['Rev', 'Inst', 'Comp100', 'Cat'].forEach(k => {
+                const keyMap = { Rev: 'revenue', Inst: 'installment', Comp100: 'completed100', Cat: 'categories' };
+                const active = keyMap[k] === tab;
+                document.getElementById('team' + k + 'Panel').classList.toggle('hidden', !active);
+                document.getElementById('teamTab' + k + 'Btn').className = active
+                    ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-navy-800 text-white shadow-xs'
+                    : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300';
             });
         }
-        function scrollToTeamComparison(t) { setTeamTab(t); document.getElementById('teamComparisonSection')?.scrollIntoView({ behavior: 'smooth' }); }
-
-        function renderTeamComparisonSection() {
-            const revR = calcRevenueRankInfo();
-            document.getElementById('teamDataSourceBadge').textContent = 'Tổng ' + revR.total + ' NV (' + getEffectiveOfficialEmpCount() + ' NV chính thức)';
-            document.getElementById('teamRevMySummary').innerHTML = '<strong>Hạng #' + revR.rank + '/' + revR.total + '</strong><span>' + (revR.rank === 1 ? '🥇 Top 1 Doanh thu!' : 'Thêm +' + formatNum(revR.needToNext) + ' tr vượt ' + shortEmpName(revR.nextPeer.name)) + '</span>';
-            document.getElementById('teamRevBody').innerHTML = revR.members.map((m, i) => '<tr class="' + (String(m.id) === MY_EMP_ID ? 'bg-indigo-50 dark:bg-indigo-950 font-bold' : '') + '"><td class="p-2 text-center">#' + (i + 1) + '</td><td class="p-2">' + escapeHtml(m.name) + '</td><td class="p-2 text-right font-bold">' + formatNum(m.revenue) + ' tr</td><td class="p-2 text-right hidden sm:table-cell">' + formatNum(m.target) + ' tr</td><td class="p-2 text-center">' + (m.target > 0 ? Math.round((m.revenue / m.target) * 100) : 0) + '%</td><td class="p-2 text-right">' + (String(m.id) === MY_EMP_ID ? 'Bạn' : formatNum((m.revenue || 0) - appState.currTotalRevenue) + ' tr') + '</td></tr>').join('');
-
-            const instR = calcInstallmentRankInfo();
-            document.getElementById('teamInstMySummary').innerHTML = '<strong>Hạng #' + instR.rank + '/' + instR.total + '</strong><span>' + (instR.rank === 1 ? '🥇 Top 1 Trả chậm!' : 'Tăng +' + instR.needToNext.toFixed(2) + '% vượt ' + shortEmpName(instR.nextPeer.name)) + '</span>';
-            document.getElementById('teamInstBody').innerHTML = instR.members.map((m, i) => '<tr class="' + (String(m.id) === MY_EMP_ID ? 'bg-purple-50 dark:bg-purple-950 font-bold' : '') + '"><td class="p-2 text-center">#' + (i + 1) + '</td><td class="p-2">' + escapeHtml(m.name) + '</td><td class="p-2 text-right font-bold">' + Number(m.installmentRate || 0).toFixed(2) + '%</td><td class="p-2 text-right hidden sm:table-cell">' + formatNum(m.installmentAmount || 0) + ' tr</td><td class="p-2 text-right">' + (String(m.id) === MY_EMP_ID ? 'Bạn' : ((m.installmentRate || 0) - appState.myInstallmentRate).toFixed(2) + '%') + '</td></tr>').join('');
-
-            const compR = calcCompleted100RankInfo();
-            document.getElementById('teamComp100MySummary').innerHTML = '<strong>Hạng #' + compR.rank + '/' + compR.total + '</strong><span>' + (compR.rank === 1 ? '🥇 Top 1 ngành ≥100%!' : 'Thêm +' + compR.needToNext + ' ngành vượt ' + shortEmpName(compR.nextPeer.name)) + '</span>';
-            document.getElementById('teamComp100Body').innerHTML = compR.members.map((m, i) => '<tr class="' + (String(m.id) === MY_EMP_ID ? 'bg-sky-50 dark:bg-sky-950 font-bold' : '') + '"><td class="p-2 text-center">#' + (i + 1) + '</td><td class="p-2">' + escapeHtml(m.name) + '</td><td class="p-2 text-center font-bold">' + (m.completed100 || 0) + '/' + appState.items.length + '</td><td class="p-2 text-center hidden sm:table-cell">' + Math.round(((m.completed100 || 0) / appState.items.length) * 100) + '%</td><td class="p-2 text-right">' + (String(m.id) === MY_EMP_ID ? 'Bạn' : ((m.completed100 || 0) - compR.myCnt) + ' ngành') + '</td></tr>').join('');
-
-            const sel = document.getElementById('teamCatInspectSelect');
-            if (sel && appState.items.length) {
-                if (!inspectedCategoryName) inspectedCategoryName = appState.items[0].name;
-                sel.innerHTML = appState.items.map(it => '<option value="' + escapeHtml(it.name) + '" ' + (it.name === inspectedCategoryName ? 'selected' : '') + '>' + escapeHtml(it.short) + '</option>').join('');
-                renderCategoryPeerInspector(inspectedCategoryName);
-            }
-            document.getElementById('teamCatRankBody').innerHTML = appState.items.map(it => {
-                const r = calcCategoryRankInfo(it);
-                return '<tr><td class="p-2 font-bold">' + escapeHtml(it.short) + '</td><td class="p-2 text-center">#' + r.rank + '/' + r.total + '</td><td class="p-2 text-right font-bold">' + formatNum(it.curr, it.unit) + '</td><td class="p-2 text-[11px]">' + (r.rank === 1 ? 'Dẫn đầu' : 'Thêm +' + formatNum(r.needToNext, it.unit) + ' vượt ' + shortEmpName(r.nextPeer.name)) + '</td><td class="p-2 text-right hidden sm:table-cell">' + (r.topPeer ? shortEmpName(r.topPeer.name) + ' (' + formatNum(r.topPeer.catVal, it.unit) + ')' : '-') + '</td></tr>';
-            }).join('');
-        }
-        function renderCategoryPeerInspector(name) {
-            inspectedCategoryName = name;
-            const it = appState.items.find(x => x.name === name); if (!it) return;
-            const r = calcCategoryRankInfo(it);
-            document.getElementById('teamCatInspectBox').innerHTML = '<div class="flex gap-2 overflow-x-auto no-scrollbar">' + r.members.map((m, i) => '<div class="shrink-0 px-2.5 py-1 rounded-xl border text-xs ' + (String(m.id) === MY_EMP_ID ? 'bg-indigo-600 text-white font-bold' : 'bg-white dark:bg-slate-900') + '">#' + (i + 1) + ' ' + shortEmpName(m.name) + ': ' + formatNum(m.catVal, it.unit) + '</div>').join('') + '</div>';
-        }
-
-        function setFilter(f) { currentFilter = f; renderTable(); }
-        function clearSearch() { document.getElementById('searchInput').value = ''; renderTable(); }
-        function updateDaysPassed(v) { isManualDayOverride = true; appState.daysPassed = Math.max(1, Math.min(31, parseInt(v) || 1)); saveState(); renderTable(); }
-        function updateDaysInMonth(v) { isManualDayOverride = true; appState.daysInMonth = Math.max(28, Math.min(31, parseInt(v) || 31)); saveState(); renderTable(); }
-        function resetToTodayDate() { const n = new Date(); isManualDayOverride = false; appState.daysPassed = n.getDate(); appState.daysInMonth = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(); saveState(); renderTable(); }
-        function updateTotalTarget(v) { const n = parseFloat(v); if (!isNaN(n)) { appState.totalTarget = n; saveState(); renderTable(); } }
-        function updateTotalRevenue(v) { const n = parseFloat(v); if (!isNaN(n)) { appState.prevTotalRevenue = appState.currTotalRevenue; appState.currTotalRevenue = n; saveState(); renderTable(); } }
-        function updateInstallmentRate(v) { const n = parseFloat(v); if (!isNaN(n)) { appState.myInstallmentRate = n; saveState(); renderTable(); } }
-        function updateCompleted100Manual(v) { const n = parseInt(v); if (!isNaN(n)) { appState.myCompleted100 = n; saveState(); renderTable(); } }
-        function updateItemCurr(stt, v) { const it = appState.items.find(x => x.stt === stt); const n = parseFloat(String(v).replace(',', '.')); if (it && !isNaN(n)) { it.prev = it.curr; it.curr = it.unit === 'SL' ? Math.round(n) : Number(n.toFixed(2)); saveState(); renderTable(); showToast('Đã cập nhật ' + it.short); } }
-        function toggleShiftCheck(stt) { const it = appState.items.find(x => x.stt === stt); if (!it) return; const s = new Set(appState.shiftCheckedNames || []); s.has(it.name) ? s.delete(it.name) : s.add(it.name); appState.shiftCheckedNames = Array.from(s); saveState(); renderTable(); }
-        function resetShiftChecks() { appState.shiftCheckedNames = []; saveState(); renderTable(); showToast('Đã đặt lại tick ca!'); }
+        function scrollToTeamComparison(tab) { setTeamTab(tab); document.getElementById('teamComparisonSection')?.scrollIntoView({ behavior: 'smooth' }); }
 
         async function syncFromGoogleDrive(silent = false) {
-            if (isSyncingDrive || !appsScriptUrl) return;
-            isSyncingDrive = true;
-            [document.getElementById('syncDriveHeaderIcon'), document.getElementById('syncDriveMobileIcon')].forEach(ic => ic && ic.classList.add('animate-spin'));
+            if (!appsScriptUrl) { if (!silent) showDosoToast('Chưa cấu hình Link Apps Script!'); return; }
+            const ic1 = document.getElementById('syncDriveHeaderIcon'), ic2 = document.getElementById('syncDriveMobileIcon');
+            if (ic1) ic1.classList.add('animate-spin'); if (ic2) ic2.classList.add('animate-spin');
             try {
-                const sep = appsScriptUrl.includes('?') ? '&' : '?';
-                const resp = await fetch(appsScriptUrl + sep + 'module=doso&_t=' + Date.now());
-                const payload = await resp.json();
+                const url = appsScriptUrl + (appsScriptUrl.includes('?') ? '&' : '?') + 'module=doso&_t=' + Date.now();
+                const resp = await fetch(url);
+                const data = await resp.json();
+                if (!data || !data.ok) throw new Error(data?.error || 'Không đọc được dữ liệu Đổ Số');
 
+                lastDriveDiagInfo = data;
                 const diagBox = document.getElementById('driveDiagBox');
-                if (diagBox && payload) {
-                    const teamPreview = Array.isArray(payload.team_ranking) ? payload.team_ranking.map(t => `${t.name}(${t.id}): ${t.revenue}tr | TC:${t.installmentRate}%`).join('\n') : 'Không có';
-                    diagBox.value = `Phiên bản: ${payload.script_version || 'v28'}\nTab TARGET: ${payload.debug_target_sheet || '?'}\nTab LK NV: ${payload.debug_lk_sheet || '?'}\nTab Thi Đua: ${payload.debug_source_sheet || '?'}\nTarget: ${payload.tong_target} | DT LK: ${payload.doanh_thu_lk} | Trả chậm: ${payload.ty_le_tra_cham}%\nNgành khớp: ${payload.debug_matched_count || (payload.categories ? payload.categories.length : 0)}\n--- Danh sách NV ---\n${teamPreview}`;
+                if (diagBox) diagBox.value = `Nguồn: ${data.debug_source_sheet}\nTarget: ${data.debug_target_sheet} | LK: ${data.debug_lk_sheet}\nSố NV: ${data.tong_so_nv} (Chính thức: ${data.so_nv_chinh_thuc})\nKhớp: ${data.debug_matched_count} ngành`;
+
+                if (data.ngay_da_chay) daysPassed = Number(data.ngay_da_chay);
+                if (data.tong_ngay_thang) daysInMonth = Number(data.tong_ngay_thang);
+                if (data.tong_target) totalTarget = Number(data.tong_target);
+                if (typeof data.doanh_thu_lk === 'number') {
+                    if (Math.abs(data.doanh_thu_lk - currTotalRevenue) > 0.001) prevTotalRevenue = currTotalRevenue;
+                    currTotalRevenue = data.doanh_thu_lk;
                 }
+                if (typeof data.ty_le_tra_cham === 'number' && data.ty_le_tra_cham > 0) installmentRate = data.ty_le_tra_cham;
+                if (typeof data.nganh_dat_100 === 'number') completed100Manual = data.nganh_dat_100;
 
-                if (!payload || payload.ok === false) {
-                    if (!silent) {
-                        showToast((payload && (payload.message || payload.error)) ? (payload.message || payload.error) : 'Chưa đọc được số liệu từ Sheet!');
-                        openSettingsModal();
-                    }
-                    return;
-                }
-
-                const hasValidCategories = Array.isArray(payload.categories) && payload.categories.length >= 1;
-                const hasValidTeam = Array.isArray(payload.team_ranking) && payload.team_ranking.length > 1;
-                const incomingRev = typeof payload.doanh_thu_lk === 'number' ? payload.doanh_thu_lk : 0;
-
-                if (!hasValidCategories && incomingRev === 0 && appState.currTotalRevenue > 0) {
-                    if (!silent) showToast('Sheet chưa có số mới!');
-                    return;
-                }
-
-                let hasAnyNumberChanged = false;
-                if (Math.abs(incomingRev - (appState.currTotalRevenue || 0)) > 0.005) hasAnyNumberChanged = true;
-                if (typeof payload.ty_le_tra_cham === 'number' && payload.ty_le_tra_cham > 0 && Math.abs(payload.ty_le_tra_cham - (appState.myInstallmentRate || 0)) > 0.005) hasAnyNumberChanged = true;
-
-                const changedList = [];
-                if (hasValidCategories) {
-                    const oldMap = new Map(appState.items.map(it => [normalizeText(it.name), it]));
-                    const catChanges = [];
-                    payload.categories.forEach(c => {
-                        const ex = oldMap.get(normalizeText(c.name));
-                        const oldVal = ex ? ex.curr : 0;
-                        const newVal = Number(c.curr) || 0;
-                        if (Math.abs(newVal - oldVal) > 0.005) {
-                            hasAnyNumberChanged = true;
-                            catChanges.push((ex ? ex.short : c.name) + ': ' + formatNum(newVal, c.unit || 'Tr.đ'));
-                        }
-                    });
-                    changedList.push(...catChanges);
-
-                    appState.items = payload.categories.map((c, idx) => {
-                        const ex = oldMap.get(normalizeText(c.name));
-                        const oldVal = ex ? ex.curr : 0;
-                        const newVal = Number(c.curr) || 0;
-                        const itemChanged = Math.abs(newVal - oldVal) > 0.005;
+                if (Array.isArray(data.categories) && data.categories.length > 0) {
+                    const oldMap = new Map(categories.map(c => [cleanShortName(c.name).toLowerCase(), c]));
+                    categories = data.categories.map(nc => {
+                        const old = oldMap.get(cleanShortName(nc.name).toLowerCase());
+                        const newCurr = Number(nc.curr || 0);
+                        const prevVal = old ? (Math.abs(newCurr - old.curr) > 0.001 ? old.curr : old.prev) : newCurr;
                         return {
-                            stt: idx + 1,
-                            name: c.name,
-                            short: ex ? ex.short : c.name.replace(/^T\d+\s*[-–—]\s*/i, ''),
-                            unit: c.unit || 'Tr.đ',
-                            target: Number(c.target) || 0,
-                            storeLk: c.store_lk,
-                            prev: itemChanged ? oldVal : (ex ? ex.prev : oldVal),
-                            curr: newVal,
-                            note: ex ? ex.note : '',
-                            aliases: ex ? ex.aliases : []
+                            name: nc.name,
+                            target: Number(nc.target || 0),
+                            prev: prevVal,
+                            curr: newCurr,
+                            unit: nc.unit || 'Tr.đ',
+                            shiftDone: old ? !!old.shiftDone : (nc.target > 0 && newCurr >= nc.target)
                         };
                     });
                 }
+                if (Array.isArray(data.team_ranking)) teamRankingData = data.team_ranking;
+                if (Array.isArray(data.history_cloud)) saveHistory(data.history_cloud);
 
-                if (Number(payload.ngay_da_chay) >= 1 && !isManualDayOverride) appState.daysPassed = Number(payload.ngay_da_chay);
-                if (Number(payload.tong_ngay_thang) >= 28 && !isManualDayOverride) appState.daysInMonth = Number(payload.tong_ngay_thang);
-                if (Number(payload.tong_target) > 0) appState.totalTarget = Number(payload.tong_target);
-                if (incomingRev > 0 || appState.currTotalRevenue === 0) {
-                    if (Math.abs(incomingRev - appState.currTotalRevenue) > 0.005) {
-                        appState.prevTotalRevenue = appState.currTotalRevenue;
-                    }
-                    appState.currTotalRevenue = incomingRev;
+                const badgeSync = document.getElementById('badgeLastSync');
+                if (badgeSync) {
+                    badgeSync.textContent = 'Đổ số: ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                    badgeSync.classList.remove('hidden');
                 }
-                if (typeof payload.ty_le_tra_cham === 'number' && payload.ty_le_tra_cham > 0) appState.myInstallmentRate = payload.ty_le_tra_cham;
-                if (typeof payload.nganh_dat_100 === 'number' && payload.nganh_dat_100 > 0) appState.myCompleted100 = Math.round(payload.nganh_dat_100);
-                if (Number(payload.so_nv_chinh_thuc || payload.so_nv_chia_target) >= 1) appState.officialTargetEmpCount = Math.round(Number(payload.so_nv_chinh_thuc || payload.so_nv_chia_target));
-                if (hasValidTeam) {
-                    teamRanking = payload.team_ranking;
-                    appState.totalStoreEmpCount = payload.team_ranking.length;
-                }
-                if (Array.isArray(payload.history_cloud)) mergeCloudHistoryIntoLocal(payload.history_cloud);
-
-                const now = new Date();
-                appState.lastSyncLabel = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
-                const sb = document.getElementById('badgeLastSync'); if (sb) { sb.textContent = 'Đổ số: ' + appState.lastSyncLabel; sb.classList.remove('hidden'); }
-                saveState();
-
-                if (hasAnyNumberChanged) {
-                    recordSnapshotToHistory(false, changedList.length > 0 ? changedList.slice(0, 6) : ['Cập nhật số mới từ Sheet']);
-                }
-
+                savePrefs();
                 renderTable();
-                if (!silent) {
-                    showToast(hasAnyNumberChanged
-                        ? 'Đã cập nhật số mới (' + changedList.length + ' ngành thay đổi)!'
-                        : 'Số liệu chưa thay đổi.');
-                }
-            } catch (e) { if (!silent) showToast('Lỗi kết nối Apps Script!'); }
-            finally { isSyncingDrive = false; [document.getElementById('syncDriveHeaderIcon'), document.getElementById('syncDriveMobileIcon')].forEach(ic => ic && ic.classList.remove('animate-spin')); }
+                if (!silent) showDosoToast(`Đã đồng bộ ${categories.length} ngành & ${teamRankingData.length} NV!`);
+            } catch (err) {
+                if (!silent) showDosoToast('Lỗi đồng bộ: ' + err.message);
+            } finally {
+                if (ic1) ic1.classList.remove('animate-spin'); if (ic2) ic2.classList.remove('animate-spin');
+            }
         }
 
         function openPasteModal() { document.getElementById('pasteModal').classList.remove('hidden'); }
         function closePasteModal() { document.getElementById('pasteModal').classList.add('hidden'); }
-        function copyGeminiPrompt() { copyTextToClipboard(document.getElementById('geminiPromptBox').value, 'Đã copy lệnh Gemini!'); }
+        function copyGeminiPrompt() { navigator.clipboard?.writeText(document.getElementById('geminiPromptBox').value); showDosoToast('Đã copy lệnh Gemini!'); }
         function processPastedData() {
             try {
-                const payload = JSON.parse(document.getElementById('pasteArea').value.trim().replace(/^```json\s*/i, '').replace(/```$/i, ''));
-                if (typeof payload.doanh_thu_lk === 'number') {
-                    appState.prevTotalRevenue = appState.currTotalRevenue;
-                    appState.currTotalRevenue = payload.doanh_thu_lk;
-                }
-                if (Array.isArray(payload.categories)) {
-                    payload.categories.forEach(c => {
-                        const it = appState.items.find(x => normalizeText(x.name) === normalizeText(c.name) || normalizeText(x.short) === normalizeText(c.name));
-                        if (it && typeof c.curr === 'number') { it.prev = it.curr; it.curr = c.curr; }
+                const raw = document.getElementById('pasteArea').value.trim().replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '');
+                const obj = JSON.parse(raw);
+                if (obj.ngay_da_chay) daysPassed = Number(obj.ngay_da_chay);
+                if (obj.tong_target) totalTarget = Number(obj.tong_target);
+                if (typeof obj.doanh_thu_lk === 'number') { prevTotalRevenue = currTotalRevenue; currTotalRevenue = obj.doanh_thu_lk; }
+                if (obj.data && typeof obj.data === 'object') {
+                    categories.forEach(c => {
+                        const k = Object.keys(obj.data).find(key => cleanShortName(key).toLowerCase() === cleanShortName(c.name).toLowerCase());
+                        if (k !== undefined) { c.prev = c.curr; c.curr = Number(obj.data[k]) || 0; }
                     });
                 }
-                saveState(); recordSnapshotToHistory(false, ['Cập nhật JSON']); renderTable(); closePasteModal(); showToast('Đã cập nhật JSON!');
-            } catch (e) { showToast('JSON không hợp lệ!'); }
+                savePrefs(); renderTable(); closePasteModal(); showDosoToast('Đã cập nhật số từ JSON!');
+            } catch (e) { showDosoToast('JSON không hợp lệ: ' + e.message); }
         }
 
         function openFormExportModal() {
-            const dL = Math.max(1, appState.daysInMonth - appState.daysPassed);
-            const lines = ['📋 BÁO CÁO & MỤC TIÊU CA — THUẬN (168806)', '📅 Ngày ' + appState.daysPassed + '/' + appState.daysInMonth + ' (Còn ' + dL + ' ngày)', '• DT QĐ: ' + formatNum(appState.currTotalRevenue) + '/' + formatNum(appState.totalTarget) + ' tr'];
-            appState.items.forEach(it => lines.push('• ' + it.short + ': ' + formatNum(it.curr, it.unit) + '/' + formatNum(it.target, it.unit)));
+            const { enriched, dLeft } = computeMetrics();
+            const lines = [
+                `📋 BÁO CÁO & MỤC TIÊU CA — THUẬN (168806)`,
+                `📅 Ngày ${daysPassed}/${daysInMonth} (Còn ${dLeft} ngày)`,
+                `• DT QĐ: ${fmtVal(currTotalRevenue, 'Tr.đ')}/${fmtVal(totalTarget, 'Tr.đ')} tr`
+            ];
+            enriched.forEach(c => lines.push(`• ${c.short}: ${fmtVal(c.curr, c.unit)}/${fmtVal(c.target, c.unit)}`));
             document.getElementById('exportTextArea').value = lines.join('\n');
             document.getElementById('exportModal').classList.remove('hidden');
         }
         function closeExportModal() { document.getElementById('exportModal').classList.add('hidden'); }
-        function copyExportForm() { copyTextToClipboard(document.getElementById('exportTextArea').value, 'Đã copy Form Ca!'); }
+        function copyExportForm() { navigator.clipboard?.writeText(document.getElementById('exportTextArea').value); showDosoToast('Đã copy Form Ca!'); }
 
-        function openHistoryModal() { renderHistoryModal(); document.getElementById('historyModal').classList.remove('hidden'); }
+        function openHistoryModal() { renderHistoryList(); document.getElementById('historyModal').classList.remove('hidden'); }
         function closeHistoryModal() { document.getElementById('historyModal').classList.add('hidden'); }
-        function saveManualSnapshot() { recordSnapshotToHistory(true, ['Lưu thủ công']); renderHistoryModal(); showToast('Đã lưu mốc thủ công!'); }
-        function renderHistoryModal() {
-            const list = loadHistory();
-            document.getElementById('historyModalTotal').textContent = list.length;
-            const listEl = document.getElementById('historyListContainer');
-            const detailEl = document.getElementById('historyDetailContainer');
-            if (!list.length) {
-                listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">Chưa có mốc lịch sử nào.</div>';
-                detailEl.innerHTML = '';
-                return;
-            }
-            if (!selectedHistoryId || !list.some(x => x.id === selectedHistoryId)) selectedHistoryId = list[0].id;
-
-            listEl.innerHTML = list.map(h => {
-                const isSel = h.id === selectedHistoryId;
-                return '<div onclick="tapFeedback();selectedHistoryId=\'' + escapeHtml(h.id) + '\';renderHistoryModal()" class="p-2.5 border rounded-xl cursor-pointer text-xs flex items-center justify-between gap-2 transition-colors ' + (isSel ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-400' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50') + '">' +
-                    '<div class="min-w-0"><div class="font-bold truncate">' + escapeHtml(h.dateLabel) + '</div><div class="text-[11px] text-slate-500">DT QĐ: <strong>' + formatNum(h.currTotalRevenue) + ' tr</strong></div></div>' +
-                    '<button type="button" onclick="event.stopPropagation();tapFeedback();deleteHistorySnapshot(\'' + escapeHtml(h.id) + '\')" title="Xóa mốc này" class="shrink-0 px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold text-[11px]">Xóa</button>' +
-                '</div>';
-            }).join('');
-
-            const act = list.find(x => x.id === selectedHistoryId) || list[0];
-            if (act) {
-                const entries = Object.entries(act.data || {});
-                detailEl.innerHTML =
-                    '<div class="p-2.5 bg-slate-50 dark:bg-slate-950 border rounded-xl space-y-2">' +
-                        '<div class="text-xs font-bold">' + escapeHtml(act.dateLabel) + '</div>' +
-                        '<div class="flex gap-1.5">' +
-                            '<button type="button" onclick="tapFeedback();restoreHistorySnapshot(\'' + escapeHtml(act.id) + '\')" class="flex-1 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">Khôi phục mốc này</button>' +
-                            '<button type="button" onclick="tapFeedback();deleteHistorySnapshot(\'' + escapeHtml(act.id) + '\')" class="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-bold">Xóa mốc</button>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="border rounded-xl divide-y text-[11px] max-h-48 overflow-y-auto">' +
-                        entries.map(([k, v]) => '<div class="px-2.5 py-1 flex justify-between"><span class="truncate pr-2">' + escapeHtml(k) + '</span><strong>' + formatNum(v) + '</strong></div>').join('') +
-                    '</div>';
-            }
+        function saveManualSnapshot() {
+            const hist = loadHistory();
+            const dataMap = {}; categories.forEach(c => dataMap[c.name] = c.curr);
+            const entry = {
+                id: 'manual_' + Date.now(), timestamp: Date.now(),
+                dateLabel: `Ngày ${daysPassed}/${daysInMonth} (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`,
+                daysPassed, daysInMonth, totalTarget, currTotalRevenue, data: dataMap
+            };
+            saveHistory([entry, ...hist]); renderHistoryList(); showDosoToast('Đã lưu mốc lịch sử!');
         }
-        function restoreHistorySnapshot(id) {
-            const h = loadHistory().find(x => x.id === id); if (!h) return;
-            appState.prevTotalRevenue = appState.currTotalRevenue;
-            appState.currTotalRevenue = h.currTotalRevenue;
-            appState.items.forEach(it => { if (typeof h.data[it.name] === 'number') { it.prev = it.curr; it.curr = h.data[it.name]; } });
-            saveState(); renderTable(); closeHistoryModal(); showToast('Đã khôi phục số liệu!');
+        function deduplicateHistoryList() {
+            const hist = loadHistory(), seen = new Set(), out = [];
+            hist.forEach(h => { const k = `${h.daysPassed}_${h.daysInMonth}`; if (!seen.has(k)) { seen.add(k); out.push(h); } });
+            saveHistory(out); renderHistoryList(); showDosoToast('Đã dọn mốc trùng ngày!');
         }
+        function renderHistoryList() {
+            const hist = loadHistory();
+            document.getElementById('historyListContainer').innerHTML = hist.map(h => `<div class="p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-950 flex items-center justify-between text-xs">
+                <div><div class="font-bold">${h.dateLabel}</div><div class="text-[11px] text-slate-500">DT QĐ: ${fmtVal(h.currTotalRevenue, 'Tr.đ')} tr</div></div>
+                <button onclick="changeCompareReference('${h.id}');closeHistoryModal();showDosoToast('Đang so sánh với mốc đã chọn!');" class="px-2.5 py-1 bg-sky-600 text-white rounded-lg font-bold text-[11px]">So sánh</button>
+            </div>`).join('') || '<div class="text-xs text-slate-400">Chưa có mốc lịch sử nào.</div>';
+        }
+        function pullHistoryFromDrive() { syncFromGoogleDrive(false); }
+        function pushAllLocalHistoryToCloud() { showDosoToast('Lịch sử tự động lưu trên Google Sheet khi đồng bộ!'); }
 
-        function openSettingsModal() { document.getElementById('appsScriptUrlInput').value = appsScriptUrl; document.getElementById('settingsModal').classList.remove('hidden'); }
+        function openSettingsModal() {
+            document.getElementById('appsScriptUrlInput').value = appsScriptUrl;
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
         function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
-        function saveAppsScriptUrl() { appsScriptUrl = document.getElementById('appsScriptUrlInput').value.trim(); savePrefs(); }
+        function saveAppsScriptUrl() { appsScriptUrl = document.getElementById('appsScriptUrlInput').value.trim(); savePrefs(); showDosoToast('Đã lưu link!'); }
 
-        function setViewMode(m) { viewMode = m; applyViewModeUI(); savePrefs(); }
-        function applyViewModeUI() {
-            const isCards = viewMode === 'cards';
-            document.getElementById('mobileCardsContainer').classList.toggle('hidden', !isCards);
-            document.getElementById('tableScrollWrapper').classList.toggle('hidden', isCards);
-            const btnCards = document.getElementById('btnViewCards');
-            const btnTable = document.getElementById('btnViewTable');
-            if (btnCards) btnCards.className = 'px-2.5 py-1.5 rounded-lg text-xs ' + (isCards ? 'font-bold bg-white dark:bg-slate-700 text-navy-800 dark:text-white shadow-xs' : 'font-semibold text-slate-500');
-            if (btnTable) btnTable.className = 'px-2.5 py-1.5 rounded-lg text-xs ' + (!isCards ? 'font-bold bg-white dark:bg-slate-700 text-navy-800 dark:text-white shadow-xs' : 'font-semibold text-slate-500');
-        }
-        function changeTableZoom(d) { tableZoomPct = Math.max(80, Math.min(140, tableZoomPct + d)); document.getElementById('zoomLevelLabel').textContent = tableZoomPct + '%'; document.getElementById('mainDataTable').style.fontSize = Math.round(12 * tableZoomPct / 100) + 'px'; }
-        function resetTableZoom() { tableZoomPct = 100; changeTableZoom(0); }
-        function toggleTableFullscreen() { isTableFullscreen = !isTableFullscreen; document.getElementById('tableSection').classList.toggle('table-fullscreen-active', isTableFullscreen); document.getElementById('fullscreenBtnText').textContent = isTableFullscreen ? 'Thu Nhỏ' : 'Toàn Màn Hình'; }
-
-        function getEffectiveOfficialEmpCount() { return leadOfficialEmpOverride || appState.officialTargetEmpCount || 8; }
-        function updateLeadOfficialEmpOverride(v) { const n = parseInt(v); if (n >= 1) { leadOfficialEmpOverride = n; savePrefs(); runAiCoachMode('lead_push'); } }
-        function ensureDefaultLeadCategories() { if (!leadCategoryNames.length && appState.items.length) leadCategoryNames = appState.items.slice(0, 3).map(it => it.name); }
-        function toggleLeadCategorySelection(name) { const i = leadCategoryNames.indexOf(name); i === -1 ? leadCategoryNames.push(name) : leadCategoryNames.splice(i, 1); savePrefs(); renderLeadCategoryChips(); runAiCoachMode('lead_push'); }
-        function renderLeadCategoryChips() {
-            document.getElementById('leadSelectedCountBadge').textContent = leadCategoryNames.length;
-            document.getElementById('leadOfficialEmpCountInput').value = getEffectiveOfficialEmpCount();
-            document.getElementById('leadCategoryChipsList').innerHTML = appState.items.map(it => {
-                const sel = leadCategoryNames.includes(it.name);
-                return '<button type="button" onclick="tapFeedback();toggleLeadCategorySelection(\'' + it.name.replace(/'/g, "\\'") + '\')" class="px-2 py-1 rounded-lg border text-[11px] ' + (sel ? 'bg-rose-600 text-white font-bold shadow-xs' : 'bg-white dark:bg-slate-800') + '">' + (sel ? '✓ ' : '+ ') + escapeHtml(it.short) + '</button>';
-            }).join('');
-        }
-        function openAiCoachModal(mode) {
-            ensureDefaultLeadCategories();
-            renderLeadCategoryChips();
-            renderLeadEmployeeChips();
+        function openAiCoachModal(mode = 'commitment') {
             document.getElementById('aiCoachModal').classList.remove('hidden');
-            runAiCoachMode(mode || 'commitment');
+            renderLeadPickers();
+            runAiCoachMode(mode);
         }
         function closeAiCoachModal() { document.getElementById('aiCoachModal').classList.add('hidden'); }
-        function copyAiCoachResult() { copyTextToClipboard(document.getElementById('aiCoachOutputBox').value, 'Đã copy tin nhắn!'); }
 
-        function buildAiCoachContext() {
-            const base = resolveCompareBaseline();
-            const revR = calcRevenueRankInfo();
-            const instR = calcInstallmentRankInfo();
-            const offCnt = getEffectiveOfficialEmpCount();
-            const selectedMembers = getSelectedLeadMembers();
-            const catsPayload = appState.items.map(it => {
-                const m = calcItemMetrics(it, base);
-                const r = calcCategoryRankInfo(it);
-                const actPct = it.target > 0 ? Number(((it.curr / it.target) * 100).toFixed(1)) : (it.curr > 0 ? 100 : 0);
-                return {
-                    name: it.name, short: it.short, unit: it.unit, target: it.target, curr: it.curr,
-                    remaining: m.remaining, dailyNeed: m.dailyNeed, actPct: actPct, projPct: Math.round(m.projPct),
-                    rank: r.rank, needToNextRank: r.needToNext, nextPeerName: r.nextPeer ? shortEmpName(r.nextPeer.name) : ''
-                };
-            });
-            const leadCatsPayload = leadCategoryNames.map(n => {
-                const it = appState.items.find(x => x.name === n);
-                if (!it) return null;
-                const m = calcItemMetrics(it, base);
-                const peers = selectedMembers.map(mem => ({ name: shortEmpName(mem.name), fullName: mem.name, tag: formatBchMentionTag(mem), val: getMemberCategoryValue(mem, it) })).sort((a, b) => b.val - a.val);
-                const stLk = peers.reduce((a, b) => a + b.val, 0);
-                return {
-                    name: it.name, short: it.short, unit: it.unit, target: it.target, projPct: Math.round(m.projPct),
-                    storeTotalLk: stLk,
-                    allSelectedPeers: peers,
-                    topPeers: peers.filter(p => p.val > 0),
-                    zeroTags: peers.filter(p => p.val === 0).map(p => p.tag),
-                    negPeers: peers.filter(p => p.val < 0),
-                    salesTip: it.note || ''
-                };
-            }).filter(Boolean);
+        function renderLeadPickers() {
+            const catBox = document.getElementById('leadCategoryChipsList');
+            const empBox = document.getElementById('leadEmployeeChipsList');
+            if (!catBox || !empBox) return;
 
-            return {
-                daysPassed: appState.daysPassed, daysInMonth: appState.daysInMonth,
-                revenue: appState.currTotalRevenue, target: appState.totalTarget,
-                installmentRate: appState.myInstallmentRate,
-                completed100: getEffectiveMyCompleted100(), totalCategories: appState.items.length,
-                officialEmpCount: offCnt, totalEmpCount: selectedMembers.length,
-                revenueRank: { rank: revR.rank, total: revR.total, needToNext: revR.needToNext, nextPeer: revR.nextPeer ? shortEmpName(revR.nextPeer.name) : '' },
-                installmentRank: { rank: instR.rank, total: instR.total, needToNext: instR.needToNext, nextPeer: instR.nextPeer ? shortEmpName(instR.nextPeer.name) : '' },
-                categories: catsPayload,
-                leadCategories: leadCatsPayload
-            };
-        }
-
-        function buildCommitmentTextLocal(ctx) {
-            const dP = Math.max(1, ctx.daysPassed || 1);
-            const dM = Math.max(28, ctx.daysInMonth || 31);
-            const dL = Math.max(1, dM - dP);
-            const rev = Number(ctx.revenue || 0);
-            const target = Number(ctx.target || 1848);
-            const remRev = Math.max(0, Number((target - rev).toFixed(2)));
-            const dailyRevNeed = Math.ceil(remRev / dL);
-            const cats = Array.isArray(ctx.categories) ? ctx.categories : [];
-
-            const sortedCats = [...cats].sort((a, b) => (b.actPct || 0) - (a.actPct || 0));
-            const lines = [
-                `• Doanh Thu QĐ: ${formatNum(rev, 'Tr.đ')} / ${formatNum(target, 'Tr.đ')} tr — Cần chạy: ${formatNum(remRev, 'Tr.đ')} triệu`
-            ];
-
-            sortedCats.forEach(c => {
-                const isProjOk = (c.projPct || 0) >= 100 || (c.actPct || 0) >= 100;
-                const pctStr = Number(c.actPct || 0).toFixed(1).replace('.', ',') + '%';
-                if (c.remaining <= 0) {
-                    lines.push(`• ${c.short}: ${formatNum(c.curr, c.unit)} / ${formatNum(c.target, c.unit)} — (${pctStr} ✅)`);
-                } else {
-                    const unitSuffix = c.unit === 'SL' && (c.short.toLowerCase().includes('máy lạnh') ? ' máy' : '');
-                    lines.push(`• ${c.short}: ${formatNum(c.curr, c.unit)} / ${formatNum(c.target, c.unit)} — Cần chạy: ${formatNum(c.remaining, c.unit)}${unitSuffix} (${pctStr}${isProjOk ? ' ✅' : ''})`);
-                }
-            });
-
-            const proj100Cats = sortedCats.filter(c => (c.projPct || 0) >= 100 || (c.actPct || 0) >= 100);
-            const proj100Names = proj100Cats.slice(0, 5).map(c => c.short).join(', ');
-            const targetGoalCount = Math.min(cats.length, Math.max(proj100Cats.length + 6, Math.round(cats.length * 0.55)));
-            const addNeeded = Math.max(2, targetGoalCount - proj100Cats.length);
-
-            const nearActual100 = sortedCats.filter(c => c.remaining > 0 && (c.actPct || 0) >= 75).map(c => `${c.short} (+${formatNum(c.remaining, c.unit)})`);
-            const zeroCats = sortedCats.filter(c => (c.curr || 0) === 0 && (c.target || 0) > 0).map(c => c.short);
-            const weekTargets = sortedCats.filter(c => c.remaining > 0 && (c.actPct || 0) >= 22 && (c.actPct || 0) < 75).slice(0, 6).map(c => c.short);
-
-            lines.push('━━━━━━━━━━━━━━━━━━━━');
-            lines.push(`MỤC TIÊU CAM KẾT (${dL} NGÀY CUỐI):`);
-            lines.push(`🎯 Doanh thu QĐ: Chạy tối thiểu ${dailyRevNeed} triệu/ngày Cán đích ${formatNum(target, 'Tr.đ')} tr (100%).`);
-            lines.push('');
-            lines.push(`🎯 Số ngành hàng đạt 100%: Hiện em có ${proj100Cats.length} môn đang dự kiến về trên 100%${proj100Names ? ' (' + proj100Names + ')' : ''} Cam kết kéo thêm ${addNeeded} – ${addNeeded + 2} môn nữa để đạt tối thiểu ${targetGoalCount} – ${Math.min(cats.length, targetGoalCount + 2)}/${cats.length} ngành hàng.`);
-            lines.push(`• Trong 2 ngày: Chốt dứt điểm 100% thực tế ${nearActual100.length > 0 ? nearActual100.join(', ') : 'các ngành sát đích'} và ra số các môn 0%${zeroCats.length > 0 ? ' (' + zeroCats.join(', ') + ')' : ''}.`);
-            lines.push(`• Trong tuần: Đưa thêm ${weekTargets.length > 0 ? weekTargets.join(', ') : 'các ngành bám đuổi'} về đích 100%.`);
-            lines.push('━━━━━━━━━━━━━━━━━━━━');
-            lines.push('+ HÀNH ĐỘNG TRONG CA:');
-            lines.push('• Android và thắng hãng: Ưu tiên tư vấn phân khúc OPPO / Vivo / Realme kèm BH 1 đổi 1 + Sim + Đèn NLMT + Loa.');
-            lines.push('• Điện tử: Cố gắng chốt 2 Tivi TCL để về số TCL và kéo số Điện tử.');
-            lines.push('• Khai thác khách cũ và khách hàng online: Nhắn tin lại khách hàng cũ và đăng bài hội nhóm để tìm thêm khách hàng.');
-            lines.push('');
-            lines.push('💪 Em cam kết bám sát mục tiêu từng ca ạ!');
-
-            return lines.join('\n');
-        }
-
-        async function runAiCoachMode(mode) {
-            document.querySelectorAll('.ai-mode-btn').forEach(btn => {
-                const isSel = btn.getAttribute('data-aimode') === mode;
-                btn.classList.toggle('ring-2', isSel);
-                btn.classList.toggle('ring-offset-2', isSel);
-                btn.classList.toggle('ring-slate-900', isSel);
-                btn.classList.toggle('dark:ring-white', isSel);
-                btn.classList.toggle('opacity-70', !isSel);
-            });
-            document.getElementById('leadCategoryPickerPanel').classList.toggle('hidden', mode !== 'lead_push');
-            const outBox = document.getElementById('aiCoachOutputBox');
-            outBox.value = '⏳ Đang phân tích chiến thuật chốt số...';
-            const ctx = buildAiCoachContext();
-
-            if (appsScriptUrl) {
-                try {
-                    const res = await fetch(appsScriptUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({ action: 'ai_coach', mode: mode, context: ctx })
-                    });
-                    const json = await res.json();
-                    if (json && json.ok && json.advice) {
-                        outBox.value = json.advice;
-                        return;
-                    }
-                } catch (e) {}
+            if (leadSelectedCatNames.length === 0 && categories.length > 0) {
+                leadSelectedCatNames = categories.slice(0, 2).map(c => c.name);
             }
+            document.getElementById('leadSelectedCountBadge').textContent = leadSelectedCatNames.length;
+            catBox.innerHTML = categories.map(c => {
+                const act = leadSelectedCatNames.includes(c.name);
+                return `<button type="button" onclick="toggleLeadCat('${c.name.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border ${act ? 'bg-rose-600 text-white border-rose-600' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200'}">${cleanShortName(c.name)}</button>`;
+            }).join('');
+
+            const emps = teamRankingData.length > 0 ? teamRankingData : [{ id: '168806', name: 'Đoàn Phạm Quang Thuận', target: totalTarget }];
+            if (leadSelectedEmpIds.length === 0) leadSelectedEmpIds = emps.map(e => e.id);
+            document.getElementById('leadEmpSelectedCountBadge').textContent = `${leadSelectedEmpIds.length}/${emps.length}`;
+            empBox.innerHTML = emps.map(e => {
+                const act = leadSelectedEmpIds.includes(e.id);
+                return `<button type="button" onclick="toggleLeadEmp('${e.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border ${act ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200'}">${e.name}</button>`;
+            }).join('');
+        }
+
+        function toggleLeadCat(name) {
+            if (leadSelectedCatNames.includes(name)) leadSelectedCatNames = leadSelectedCatNames.filter(n => n !== name);
+            else leadSelectedCatNames.push(name);
+            savePrefs(); renderLeadPickers();
+            if (activeAiMode === 'lead_push') runAiCoachMode('lead_push');
+        }
+        function toggleLeadEmp(id) {
+            if (leadSelectedEmpIds.includes(id)) leadSelectedEmpIds = leadSelectedEmpIds.filter(x => x !== id);
+            else leadSelectedEmpIds.push(id);
+            savePrefs(); renderLeadPickers();
+            if (activeAiMode === 'lead_push') runAiCoachMode('lead_push');
+        }
+        function selectAllLeadEmployees(isSnap = false) {
+            leadSelectedEmpIds = teamRankingData.map(e => e.id);
+            savePrefs(); renderLeadPickers();
+            if (isSnap) openLeadSnapshotModal(); else if (activeAiMode === 'lead_push') runAiCoachMode('lead_push');
+        }
+        function selectOfficialLeadEmployees(isSnap = false) {
+            leadSelectedEmpIds = teamRankingData.filter(e => (e.target || 0) > 0).map(e => e.id);
+            if (leadSelectedEmpIds.length === 0) leadSelectedEmpIds = teamRankingData.map(e => e.id);
+            savePrefs(); renderLeadPickers();
+            if (isSnap) openLeadSnapshotModal(); else if (activeAiMode === 'lead_push') runAiCoachMode('lead_push');
+        }
+        function updateLeadOfficialEmpOverride(v) { leadOfficialEmpOverride = Number(v) || null; savePrefs(); if (activeAiMode === 'lead_push') runAiCoachMode('lead_push'); }
+
+        function runAiCoachMode(mode) {
+            activeAiMode = mode;
+            document.getElementById('leadCategoryPickerPanel').classList.toggle('hidden', mode !== 'lead_push');
+            const { enriched, dLeft } = computeMetrics();
+            const outBox = document.getElementById('aiCoachOutputBox');
 
             if (mode === 'commitment') {
-                outBox.value = buildCommitmentTextLocal(ctx);
+                const remRev = Math.max(0, totalTarget - currTotalRevenue);
+                const dailyCeil = Math.ceil(remRev / dLeft);
+                const sorted = [...enriched].sort((a, b) => b.actPct - a.actPct);
+                const lines = [`• Doanh Thu QĐ: ${fmtVal(currTotalRevenue, 'Tr.đ')} / ${fmtVal(totalTarget, 'Tr.đ')} tr — Cần chạy: ${fmtVal(remRev, 'Tr.đ')} triệu`];
+                sorted.forEach(c => {
+                    const isOk = c.projPct >= 100 || c.actPct >= 100;
+                    const pctStr = c.actPct.toFixed(1).replace('.', ',') + '%';
+                    if (c.remaining <= 0) lines.push(`• ${c.short}: ${fmtVal(c.curr, c.unit)} / ${fmtVal(c.target, c.unit)} — (${pctStr} ✅)`);
+                    else lines.push(`• ${c.short}: ${fmtVal(c.curr, c.unit)} / ${fmtVal(c.target, c.unit)} — Cần chạy: ${fmtVal(c.remaining, c.unit)} (${pctStr}${isOk ? ' ✅' : ''})`);
+                });
+                const proj100 = sorted.filter(c => c.projPct >= 100 || c.actPct >= 100);
+                const near100 = sorted.filter(c => c.remaining > 0 && c.actPct >= 75).map(c => `${c.short} (+${fmtVal(c.remaining, c.unit)})`);
+                const zeros = sorted.filter(c => c.curr === 0 && c.target > 0).map(c => c.short);
+                lines.push('━━━━━━━━━━━━━━━━━━━━');
+                lines.push(`MỤC TIÊU CAM KẾT (${dLeft} NGÀY CUỐI):`);
+                lines.push(`🎯 Doanh thu QĐ: Chạy tối thiểu ${dailyCeil} triệu/ngày Cán đích ${fmtVal(totalTarget, 'Tr.đ')} tr (100%).`);
+                lines.push('');
+                lines.push(`🎯 Số ngành hàng đạt 100%: Hiện em có ${proj100.length} môn đang dự kiến về trên 100% (${proj100.slice(0, 4).map(x => x.short).join(', ')}) Cam kết kéo thêm 6 – 8 môn nữa để đạt tối thiểu ${Math.min(categories.length, proj100.length + 6)} – ${Math.min(categories.length, proj100.length + 8)}/${categories.length} ngành hàng.`);
+                lines.push(`• Trong 2 ngày: Chốt dứt điểm 100% thực tế ${near100.join(', ') || 'các ngành sát đích'} và ra số các môn 0% (${zeros.join(', ') || 'không có'}).`);
+                lines.push('━━━━━━━━━━━━━━━━━━━━');
+                lines.push('+ HÀNH ĐỘNG TRONG CA:');
+                lines.push('• Android và thắng hãng: Ưu tiên tư vấn phân khúc OPPO / Vivo / Realme kèm BH 1 đổi 1 + Sim + đèn nlmt + loa');
+                lines.push('• Điện tử: cố gắng chốt 2 Tivi TCL để về số TCL và kéo số điện tử.');
+                lines.push('• Khai thác khách cũ và khách hàng online: nhắn tin lại khách hàng cũ và đăng bài hội nhóm để tìm thêm khách hàng');
+                lines.push('\n💪 Em cam kết bám sát mục tiêu từng ca ạ');
+                outBox.value = lines.join('\n');
                 return;
             }
 
-            const dL = Math.max(1, appState.daysInMonth - appState.daysPassed), offCnt = getEffectiveOfficialEmpCount();
-            const selectedMembers = getSelectedLeadMembers();
             if (mode === 'lead_push') {
-                const lines = ['📢 THÔNG BÁO PUSH SALE NGÀNH HÀNG — ĐMX 3797', '👤 Phụ trách nhóm: Đoàn Phạm Quang Thuận (168806)', '📅 Tiến độ: Ngày ' + appState.daysPassed + '/' + appState.daysInMonth + ' (Còn ' + dL + ' ngày)', '👥 Nhóm theo dõi (' + selectedMembers.length + ' NV): ' + selectedMembers.map(m => shortEmpName(m.name)).join(', '), '━━━━━━━━━━━━━━━━━━━━'];
-                leadCategoryNames.forEach((n, idx) => {
-                    const it = appState.items.find(x => x.name === n); if (!it) return;
-                    const peers = selectedMembers.map(m => ({ name: shortEmpName(m.name), tag: formatBchMentionTag(m), val: getMemberCategoryValue(m, it) })).sort((a, b) => b.val - a.val);
-                    const stLk = peers.reduce((a, b) => a + b.val, 0);
-                    const stTg = Number((it.target * offCnt).toFixed(2));
-                    const posPeers = peers.filter(p => p.val > 0);
-                    const zeros = peers.filter(p => p.val === 0).map(p => p.tag);
-                    const negs = peers.filter(p => p.val < 0);
-                    lines.push((idx + 1) + '. 📌 ' + it.short.toUpperCase() + ': LK nhóm ' + formatNum(stLk, it.unit) + '/' + formatNum(stTg, it.unit));
-                    if (posPeers.length) lines.push('   • 🔥 Đã có số (' + posPeers.length + '/' + peers.length + ' NV): ' + posPeers.map((t, pi) => (pi === 0 ? '🥇 ' : '') + t.name + ' (' + formatNum(t.val, it.unit) + ')').join(', '));
-                    if (zeros.length) lines.push('   • ⚡ Chưa có số (' + zeros.length + '/' + peers.length + ' NV): ' + zeros.join(' '));
-                    if (negs.length) negs.forEach(np => lines.push('   • 🔻 Riêng ' + np.tag + ' đang âm số (' + formatNum(np.val, it.unit) + '), cố gắng kéo lại nha em!'));
+                const selectedPeers = teamRankingData.filter(e => leadSelectedEmpIds.includes(e.id));
+                const peersToUse = selectedPeers.length > 0 ? selectedPeers : teamRankingData;
+                const chosenCats = enriched.filter(c => leadSelectedCatNames.includes(c.name));
+                const officialCnt = leadOfficialEmpOverride || Math.max(1, peersToUse.filter(e => (e.target || 0) > 0).length || peersToUse.length);
+                const lines = [
+                    `📢 THÔNG BÁO PUSH SALE NGÀNH HÀNG — ĐMX 3797`,
+                    `👤 Phụ trách nhóm: Đoàn Phạm Quang Thuận (168806)`,
+                    `📅 Tiến độ: Ngày ${daysPassed}/${daysInMonth} (Còn ${dLeft} ngày)`,
+                    `👥 Nhóm theo dõi: ${peersToUse.length} NV (${officialCnt} NV chính thức)`,
+                    `━━━━━━━━━━━━━━━━━━━━`
+                ];
+                chosenCats.forEach((c, idx) => {
+                    const unitTxt = c.unit === 'Tr.đ' ? ' tr' : ' SL';
+                    const peerVals = peersToUse.map(p => ({
+                        name: p.name,
+                        val: p.id === '168806' ? c.curr : Number((p.categories && p.categories[c.name]) || 0)
+                    })).sort((a, b) => b.val - a.val);
+                    const sumLk = peerVals.reduce((s, x) => s + x.val, 0);
+                    const grpTarget = Number((c.target * officialCnt).toFixed(2));
+                    const grpPct = grpTarget > 0 ? Math.round(((sumLk / Math.max(1, daysPassed)) * daysInMonth / grpTarget) * 100) : c.projPct;
+                    const withNum = peerVals.filter(x => x.val > 0);
+                    const zeroNum = peerVals.filter(x => x.val <= 0);
+                    lines.push(`${idx + 1}. 📌 ${c.short.toUpperCase()} — Dự kiến ${grpPct}%`);
+                    lines.push(`   • Nhóm chọn: LK ${fmtVal(sumLk, c.unit)} / ${fmtVal(grpTarget, c.unit)}${unitTxt} | Thiếu: ${fmtVal(Math.max(0, grpTarget - sumLk), c.unit)}${unitTxt}`);
+                    if (withNum.length > 0) lines.push(`   • 🔥 Đã có số (${withNum.length}/${peersToUse.length} NV): ${withNum.map((p, pi) => `${pi === 0 ? '🥇 ' : ''}${p.name} (${fmtVal(p.val, c.unit)}${unitTxt})`).join(', ')}`);
+                    if (zeroNum.length > 0) lines.push(`   • ⚡ Chưa có số (${zeroNum.length}/${peersToUse.length} NV): ${zeroNum.map(p => '@' + p.name.split(' ').pop()).join(' ')}`);
+                    lines.push('');
                 });
+                lines.push('💪 Mn cùng tập trung bứt tốc nhóm ngành này trong ca hôm nay nhé!');
                 outBox.value = lines.join('\n');
-            } else {
-                outBox.value = '🎯 KẾ HOẠCH CHỐT SỐ CA — THUẬN (168806)\n• DT QĐ: ' + formatNum(appState.currTotalRevenue) + '/' + formatNum(appState.totalTarget) + ' tr\n• Cần chạy: ~' + formatNum(Math.max(0, appState.totalTarget - appState.currTotalRevenue) / dL) + ' tr/ngày.';
+                return;
             }
+
+            if (mode === 'combo_boost') {
+                outBox.value = `🔗 4 COMBO ĂN KÉP HIỆU QUẢ NHẤT:\n1. Android ăn đôi: Tư vấn OPPO / Vivo / Realme -> nhảy đồng thời cột hãng + Tablet & ĐT Android + kèm BH 1 đổi 1 + Sim.\n2. Điện tử ăn đôi: Chốt Tivi TCL / Samsung -> nhảy đồng thời cột hãng + Điện tử tổng + mời Trả chậm 0% HomeCredit.\n3. Bảo hiểm NCC & Tổng: Chốt kèm BH 1 đổi 1 hoặc BH rơi vỡ cho mọi đơn ĐT/Điện máy.\n4. Lọc nước & Thay lõi: Khai thác tệp khách cũ trên tab Khách hàng để mời gói thay lõi.`;
+                return;
+            }
+
+            if (mode === 'peer_overtake') {
+                const close = enriched.filter(c => c.rank > 1 && c.needToNextRank > 0).sort((a, b) => (a.needToNextRank / Math.max(1, a.target)) - (b.needToNextRank / Math.max(1, b.target))).slice(0, 6);
+                outBox.value = `🏆 TOP NGÀNH DỄ VƯỢT HẠNG NHẤT:\n` + (close.map((c, i) => `${i + 1}. ${c.short}: Hạng #${c.rank} -> Thêm +${fmtVal(c.needToNextRank, c.unit)} để vượt ${c.nextPeerName}`).join('\n') || 'Bạn đang dẫn đầu các ngành!');
+                return;
+            }
+
+            const near = enriched.filter(c => c.remaining > 0 && c.projPct >= 70).slice(0, 5);
+            outBox.value = `🎯 KẾ HOẠCH CHỐT SỐ TRONG CA:\n• Cần chạy DT QĐ: ${fmtVal(Math.max(0, totalTarget - currTotalRevenue) / dLeft, 'Tr.đ')} tr/ngày.\n• Ưu tiên chốt dứt điểm:\n` + near.map(c => `  - ${c.short}: còn thiếu ${fmtVal(c.remaining, c.unit)} (${c.projPct}%)`).join('\n');
         }
 
-        function openLeadSnapshotModal(custom) {
-            currentSnapshotCustomCats = (Array.isArray(custom) && custom.length) ? custom : null;
-            ensureDefaultLeadCategories();
-            renderLeadEmployeeChips();
-            const names = currentSnapshotCustomCats || leadCategoryNames;
-            const selectedMembers = getSelectedLeadMembers();
-            const offCnt = getEffectiveOfficialEmpCount();
-            const scale = 2, width = 760, headerH = 100;
-            const cats = names.map(n => appState.items.find(x => x.name === n)).filter(Boolean);
-            let totalH = headerH + 34;
-            cats.forEach(() => { totalH += 116 + selectedMembers.length * 32; });
-
-            const canvas = document.createElement('canvas'); canvas.width = width * scale; canvas.height = totalH * scale;
-            const ctx = canvas.getContext('2d'); ctx.scale(scale, scale);
-            ctx.fillStyle = '#f1f5f9'; ctx.fillRect(0, 0, width, totalH);
-            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, width, headerH);
-            ctx.fillStyle = '#facc15'; ctx.font = '800 13px Inter, sans-serif';
-            ctx.fillText('ĐMX 3797 • NGÀY ' + appState.daysPassed + '/' + appState.daysInMonth + ' • NHÓM ' + selectedMembers.length + ' NHÂN VIÊN', 24, 34);
-            ctx.fillStyle = '#ffffff'; ctx.font = '800 20px Inter, sans-serif';
-            ctx.fillText('BẢNG THEO DÕI & PHÂN TÍCH PUSH SALE', 24, 68);
-
-            const analysisSummaries = [];
-            let y = headerH + 16;
-
-            cats.forEach((c, idx) => {
-                const peers = selectedMembers.map(m => ({ id: String(m.id), name: m.name, short: shortEmpName(m.name), val: getMemberCategoryValue(m, c) })).sort((a, b) => b.val - a.val);
-                const groupSum = Number(peers.reduce((acc, p) => acc + p.val, 0).toFixed(c.unit === 'SL' ? 0 : 2));
-                const storeTg = Number((c.target * offCnt).toFixed(c.unit === 'SL' ? 0 : 2));
-                const zeroPeers = peers.filter(p => p.val === 0);
-                const topPeer = peers[0] && peers[0].val > 0 ? peers[0] : null;
-
-                analysisSummaries.push(
-                    `<div><strong>${idx + 1}. ${escapeHtml(c.short)}:</strong> Tổng nhóm <strong>${formatNum(groupSum, c.unit)}</strong>/${formatNum(storeTg, c.unit)} • ` +
-                    (topPeer ? `Top 1: <span class="text-emerald-700 dark:text-emerald-400 font-bold">${escapeHtml(topPeer.short)} (${formatNum(topPeer.val, c.unit)})</span>` : 'Chưa có ai phát sinh số') +
-                    (zeroPeers.length > 0 ? ` • Chưa có số (${zeroPeers.length}): <span class="text-rose-600 dark:text-rose-400 font-semibold">${zeroPeers.map(z => escapeHtml(z.short)).join(', ')}</span>` : ' • 100% nhóm đã có số!') +
-                    `</div>`
-                );
-
-                const cardH = 98 + peers.length * 32;
-                ctx.fillStyle = '#ffffff'; ctx.fillRect(20, y, width - 40, cardH);
-                ctx.strokeStyle = '#cbd5e1'; ctx.strokeRect(20, y, width - 40, cardH);
-
-                ctx.fillStyle = '#1e3a8a'; ctx.fillRect(20, y, width - 40, 42);
-                ctx.fillStyle = '#ffffff'; ctx.font = '800 14px Inter, sans-serif';
-                ctx.fillText((idx + 1) + '. ' + c.short.toUpperCase(), 34, y + 26);
-                ctx.fillStyle = '#fde047'; ctx.font = '700 12px Inter, sans-serif';
-                ctx.fillText('Tổng nhóm: ' + formatNum(groupSum, c.unit) + ' / ' + formatNum(storeTg, c.unit), width - 250, y + 26);
-
-                peers.forEach((p, pi) => {
-                    const ry = y + 48 + pi * 32;
-                    ctx.fillStyle = p.id === MY_EMP_ID ? '#eff6ff' : (pi % 2 === 0 ? '#ffffff' : '#f8fafc');
-                    ctx.fillRect(28, ry, width - 56, 30);
-
-                    ctx.fillStyle = '#0f172a'; ctx.font = (p.id === MY_EMP_ID ? '800' : '600') + ' 12px Inter, sans-serif';
-                    ctx.fillText('#' + (pi + 1) + '  ' + p.name, 38, ry + 19);
-
-                    if (p.val > 0 && pi === 0) {
-                        ctx.fillStyle = '#15803d'; ctx.font = '700 11px Inter, sans-serif';
-                        ctx.fillText('🔥 Dẫn đầu', width - 245, ry + 19);
-                    } else if (p.val === 0) {
-                        ctx.fillStyle = '#dc2626'; ctx.font = '700 11px Inter, sans-serif';
-                        ctx.fillText('⚠️ Chưa có số', width - 245, ry + 19);
-                    } else if (p.val < 0) {
-                        ctx.fillStyle = '#b91c1c'; ctx.font = '700 11px Inter, sans-serif';
-                        ctx.fillText('🔻 Âm số', width - 245, ry + 19);
-                    }
-
-                    ctx.fillStyle = p.val > 0 ? '#0369a1' : '#94a3b8';
-                    ctx.font = '800 12px Inter, sans-serif';
-                    ctx.fillText(formatNum(p.val, c.unit), width - 115, ry + 19);
-                });
-
-                const fy = y + 48 + peers.length * 32 + 4;
-                ctx.fillStyle = '#f8fafc'; ctx.fillRect(28, fy, width - 56, 34);
-                ctx.fillStyle = '#334155'; ctx.font = '700 11px Inter, sans-serif';
-                const summaryLine = zeroPeers.length > 0
-                    ? '⚡ Cần đẩy số (' + zeroPeers.length + ' NV): ' + zeroPeers.map(z => z.short).join(', ')
-                    : '✅ Tuyệt vời! Cả ' + peers.length + ' NV được chọn đều đã có số.';
-                ctx.fillText(summaryLine.slice(0, 88), 38, fy + 21);
-
-                y += cardH + 16;
-            });
-
-            const analysisBox = document.getElementById('leadSnapshotAnalysisBox');
-            if (analysisBox) {
-                analysisBox.innerHTML = `<div class="font-extrabold text-amber-900 dark:text-amber-300">📊 Phân tích nhanh nhóm ${selectedMembers.length} NV đã chọn:</div>` + analysisSummaries.join('');
-            }
-
-            lastSnapshotPngDataUrl = canvas.toDataURL('image/png');
-            document.getElementById('leadSnapshotPreviewImg').src = lastSnapshotPngDataUrl;
+        function copyAiCoachResult() { navigator.clipboard?.writeText(document.getElementById('aiCoachOutputBox').value); showDosoToast('Đã copy tin nhắn AI!'); }
+        function openLeadSnapshotModal(overrideCats) {
+            if (Array.isArray(overrideCats) && overrideCats.length > 0) leadSelectedCatNames = overrideCats;
             document.getElementById('leadSnapshotModal').classList.remove('hidden');
+            const canvas = document.createElement('canvas');
+            canvas.width = 900; canvas.height = 540;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 900, 540);
+            ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 26px Inter, sans-serif';
+            ctx.fillText(`PUSH SALE ĐMX 3797 — NGÀY ${daysPassed}/${daysInMonth}`, 36, 52);
+            ctx.fillStyle = '#e2e8f0'; ctx.font = '18px Inter, sans-serif';
+            const chosen = categories.filter(c => leadSelectedCatNames.includes(c.name)).slice(0, 5);
+            chosen.forEach((c, i) => {
+                ctx.fillText(`• ${cleanShortName(c.name)}: LK ${fmtVal(c.curr, c.unit)} / TG ${fmtVal(c.target, c.unit)}`, 36, 110 + i * 44);
+            });
+            document.getElementById('leadSnapshotPreviewImg').src = canvas.toDataURL('image/png');
         }
         function closeLeadSnapshotModal() { document.getElementById('leadSnapshotModal').classList.add('hidden'); }
-        function downloadLeadSnapshotPng() { const a = document.createElement('a'); a.href = lastSnapshotPngDataUrl; a.download = 'push_sale.png'; a.click(); }
-        async function copyLeadSnapshotImage() {
-            try { const b = await (await fetch(lastSnapshotPngDataUrl)).blob(); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); showToast('📸 Đã copy ảnh bảng số!'); } catch (e) { downloadLeadSnapshotPng(); }
+        function downloadLeadSnapshotPng() {
+            const a = document.createElement('a');
+            a.href = document.getElementById('leadSnapshotPreviewImg').src;
+            a.download = `PushSale_DMX_${daysPassed}_${daysInMonth}.png`;
+            a.click();
         }
-        function copyTextToClipboard(t, m) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); showToast(m); } catch (e) {} document.body.removeChild(a); }
-        function showToast(m) { const t = document.getElementById('toast'); document.getElementById('toastMsg').textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3500); }
+        async function copyLeadSnapshotImage() {
+            try {
+                const res = await fetch(document.getElementById('leadSnapshotPreviewImg').src);
+                const blob = await res.blob();
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                showDosoToast('Đã copy ảnh bảng số!');
+            } catch (e) { showDosoToast('Hãy bấm Tải PNG để gửi ảnh!'); }
+        }
+
+        window.addEventListener('message', (e) => {
+            if (!e.data) return;
+            if (e.data.type === 'SET_DARK_MODE') document.documentElement.classList.toggle('dark', !!e.data.value);
+            if (e.data.type === 'SET_UNIFIED_URL' && e.data.url) { appsScriptUrl = e.data.url; savePrefs(); }
+        });
 
         loadPrefs(); updateHistoryBadges(loadHistory().length); renderTable();
         if (autoSyncOnLoad && appsScriptUrl) setTimeout(() => syncFromGoogleDrive(true), 300);

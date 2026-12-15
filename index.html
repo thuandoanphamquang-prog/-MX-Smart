@@ -24,10 +24,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <!-- THƯ VIỆN LÕI ZERO-BABEL -->
+    <!-- THƯ VIỆN LÕI ZERO-BABEL (CÓ NGUỒN DỰ PHÒNG TỰ ĐỘNG) -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js'"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js'"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" media="print" onload="this.media='all'">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -85,14 +85,19 @@
 </head>
 <body>
     <div id="root">
-        <div id="initial-splash" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f1f5f9;font-family:Inter,sans-serif;">
+        <div id="initial-splash" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f1f5f9;font-family:Inter,sans-serif;padding:24px;text-align:center;">
             <img src="https://thuandoanphamquang-prog.github.io/-MX-Smart/icon1.png?v=4" alt="Trợ lý ĐMX" style="width:64px;height:64px;border-radius:18px;box-shadow:0 8px 20px rgba(37,99,235,0.2);margin-bottom:12px;">
             <div style="font-weight:900;font-size:15px;color:#0f172a;letter-spacing:-0.02em;">TRỢ LÝ ĐMX PRO</div>
             <div style="font-size:11px;color:#64748b;margin-top:4px;">Khởi động tức thì 120Hz...</div>
+            <button id="splash-reset-btn" onclick="caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))).then(()=>location.reload(true))" style="display:none;margin-top:16px;padding:10px 16px;background:#2563eb;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:12px;">Làm mới & Xóa Cache cũ</button>
         </div>
     </div>
 
     <script>
+        setTimeout(function() {
+            var btn = document.getElementById('splash-reset-btn');
+            if (btn) btn.style.display = 'inline-block';
+        }, 4000);
         window.addEventListener('error', function(e) {
             const root = document.getElementById('root');
             if (root && document.getElementById('initial-splash')) {
